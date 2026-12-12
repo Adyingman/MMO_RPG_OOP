@@ -1,0 +1,22 @@
+=== SCENARIO 1: Factories and Iterator ===
+Iterating over empty field (count = 0):
+Empty field iteration finished safely.
+
+Units on field after spawning (count = 3):
+  [ID: 1] Infantry -> Swordsman | Pos: (1, 2) | HP: 120/120 | Armor: 15 | Attack: 25
+  [ID: 2] Archer -> HeavyArcher | Pos: (4, 5) | HP: 100/100 | Armor: 12 | Attack: 30
+  [ID: 3] Cavalry -> Cataphract | Pos: (7, 1) | HP: 160/160 | Armor: 25 | Attack: 30
+
+=== SCENARIO 2: Deep Copy and Move Semantics ===
+Original field unit at (1, 2) [must be unchanged]:
+  [ID: 1] Infantry -> Swordsman | Pos: (1, 2) | HP: 120/120 | Armor: 15 | Attack: 25
+Copied field unit moved to (3, 3) and damaged:
+  [ID: 1] Infantry -> Swordsman | Pos: (3, 3) | HP: 80/120 | Armor: 15 | Attack: 25
+After std::move -> movedField size: 3, copyField size: 0
+
+=== SCENARIO 3: Error Handling and Safe Removal ===
+Caught expected error (bounds): Error: coordinates are out of field bounds | Field size: 3
+Caught expected error (occupied): Error: target cell is already occupied | Field size: 3
+Caught expected error (maxUnits): Error: max units limit reached | Field size: 4
+Safely removed dead unit with ID: 6
+Final field size: 3
