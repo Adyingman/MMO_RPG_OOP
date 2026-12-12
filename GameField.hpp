@@ -16,7 +16,7 @@ private:
     bool isInside(int x, int y) const;
     bool isOccupied(int x, int y) const;
 
-private:
+public:
     GameField(int w, int h, std::size_t maxU);
     ~GameField() = default;
 
