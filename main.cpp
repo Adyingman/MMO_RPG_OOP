@@ -37,6 +37,16 @@ int main() {
     }
     std::cout << "\n";
 
+    int pairChecks = 0;
+    for (const Unit& outerUnit : field) {
+        for (const Unit& innerUnit : field) {
+            if (outerUnit.getId() != innerUnit.getId()) {
+                pairChecks++;
+            }
+        }
+    }
+    std::cout << "Nested independent iteration pairs checked: " << pairChecks << "\n\n";
+
 
 
     std::cout << "=== SCENARIO 2: Deep Copy and Move Semantics ===\n";
@@ -69,6 +79,12 @@ int main() {
         << "movedField size: " << movedField.size()
         << ", original field size: " << field.size() << "\n\n";
 
+    if (const Unit* stillAliveOrig = field.getUnit(1, 2)) {
+        std::cout << "Confirmed: original unit with ID " << stillAliveOrig->getId()
+            << " is still alive at (" << stillAliveOrig->getX() << ", "
+            << stillAliveOrig->getY() << ") with HP "
+            << stillAliveOrig->getHealth().getCurrent() << "\n\n";
+    }
 
 
     std::cout << "=== SCENARIO 3: Error Handling and Safe Removal ===\n";
@@ -135,6 +151,15 @@ int main() {
     catch (const std::invalid_argument& e) {
         std::cout << "Caught expected Health error: " << e.what() << "\n";
     }
+
+    std::cout << "\n=== Damage Formula Check ===\n";
+    Swordsman dummy(0, 0);
+    dummy.takeDamage(10);
+    std::cout << "After damage 10 (armor 15): HP = " << dummy.getHealth().getCurrent() << "/120\n";
+    dummy.takeDamage(25);
+    std::cout << "After damage 25 (armor 15): HP = " << dummy.getHealth().getCurrent() << "/120\n";
+    dummy.takeDamage(25);
+    std::cout << "After second damage 25: HP = " << dummy.getHealth().getCurrent() << "/120\n";
 
     std::cout << "Final field size: " << field.size() << "\n";
     return 0;
