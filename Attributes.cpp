@@ -4,7 +4,7 @@
 
 Health::Health(int maxHp) {
 	if (maxHp <= 0) {
-		throw std::invalid_argument("Error: max health must be positive")
+		throw std::invalid_argument("Error: max health must be positive");
 	}
 	maxHealth = maxHp;
 	current = maxHp;
@@ -26,7 +26,7 @@ void Health::decrease(int amount) {
 	if (amount < 0) {
 		throw std::invalid_argument("Error: damage amount cannot be negative");
 	}
-	current = std::max(0, getCurrent - amount);
+	current = std::max(0, current - amount);
 }
 
 void Health::increase(int amount) {

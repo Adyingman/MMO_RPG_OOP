@@ -3,5 +3,5 @@
     <Platform Name="x64" />
     <Platform Name="x86" />
   </Configurations>
-  <Project Path="MMo_RPG_OOP.vcxproj" />
+  <Project Path="MMo_RPG_OOP.vcxproj" Id="a687d452-f482-4c51-b393-3dc1f3ed28bb" />
 </Solution>
