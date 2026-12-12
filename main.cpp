@@ -23,6 +23,15 @@ int main() {
     }
     std::cout << "Empty field iteration finished safely.\n\n";
 
+    std::cout << "Empty field begin() == end(): " << std::boolalpha
+        << (field.begin() == field.end()) << "\n";
+    int emptyCount = 0;
+    for (const Unit& u : field) {
+        (void)u;
+        emptyCount++;
+    }
+    std::cout << "Empty field iterations: " << emptyCount << "\n\n";
+
     InfantryFactory infantryFactory;
     ArcherFactory archerFactory;
     CavalryFactory cavalryFactory;
@@ -72,6 +81,9 @@ int main() {
     GameField movedField = std::move(copyField);
     std::cout << "After std::move -> movedField size: " << movedField.size()
         << ", copyField size: " << copyField.size() << "\n\n";
+
+    copyField.spawnUnit(infantryFactory, UnitVariant::First, 0, 0);
+    std::cout << "Moved-from field reused safely, new size: " << copyField.size() << "\n\n";
 
     int targetID = movedField.begin()->getId();
     movedField.removeUnitByID(targetID);
@@ -160,6 +172,16 @@ int main() {
     std::cout << "After damage 25 (armor 15): HP = " << dummy.getHealth().getCurrent() << "/120\n";
     dummy.takeDamage(25);
     std::cout << "After second damage 25: HP = " << dummy.getHealth().getCurrent() << "/120\n";
+
+    std::cout << "\n=== Clone Health Invariant Check ===\n";
+    Swordsman origKnight(2, 2);
+    origKnight.takeDamage(50);
+    std::unique_ptr<Unit> clonedKnight = origKnight.clone();
+    clonedKnight->takeDamage(30);
+    std::cout << "Original HP: " << origKnight.getHealth().getCurrent()
+        << "/" << origKnight.getHealth().getMax()
+        << " | Cloned HP: " << clonedKnight->getHealth().getCurrent()
+        << "/" << clonedKnight->getHealth().getMax() << "\n";
 
     std::cout << "Final field size: " << field.size() << "\n";
     return 0;

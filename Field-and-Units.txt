@@ -1,6 +1,11 @@
 === SCENARIO 1: Factories and Iterator ===
 Iterating over empty field (count = 0):
+=== SCENARIO 1: Factories and Iterator ===
+Iterating over empty field (count = 0):
 Empty field iteration finished safely.
+
+Empty field begin() == end(): true
+Empty field iterations: 0
 
 Units on field after spawning (count = 3):
   [ID: 1] Infantry -> Swordsman | Pos: (1, 2) | HP: 120/120 | Armor: 15 | Attack: 25
@@ -16,6 +21,8 @@ Copied field unit moved to (3, 3) and damaged:
   [ID: 1] Infantry -> Swordsman | Pos: (3, 3) | HP: 80/120 | Armor: 15 | Attack: 25
 After std::move -> movedField size: 3, copyField size: 0
 
+Moved-from field reused safely, new size: 1
+
 After removeUnitByID(1) in movedField -> movedField size: 2, original field size: 3
 
 Confirmed: original unit with ID 1 is still alive at (1, 2) with HP 120
@@ -24,7 +31,7 @@ Confirmed: original unit with ID 1 is still alive at (1, 2) with HP 120
 Caught expected error (bounds): Error: coordinates are out of field bounds | Field size: 3
 Caught expected error (occupied): Error: target cell is already occupied | Field size: 3
 Caught expected error (maxUnits): Error: max units limit reached | Field size: 4
-Safely removed dead unit with ID: 6
+Safely removed dead unit with ID: 7
 Remaining units after safe removal (count = 3):
   [ID: 1] Infantry -> Swordsman | Pos: (1, 2) | HP: 120/120 | Armor: 15 | Attack: 25
   [ID: 2] Archer -> HeavyArcher | Pos: (4, 5) | HP: 100/100 | Armor: 12 | Attack: 30
@@ -39,4 +46,7 @@ Caught expected Health error: Error: damage amount cannot be negative
 After damage 10 (armor 15): HP = 120/120
 After damage 25 (armor 15): HP = 110/120
 After second damage 25: HP = 100/120
+
+=== Clone Health Invariant Check ===
+Original HP: 85/120 | Cloned HP: 70/120
 Final field size: 3
