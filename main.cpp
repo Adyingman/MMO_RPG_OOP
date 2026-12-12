@@ -1,0 +1,114 @@
+#include "GameField.hpp"
+#include "UnitFactory.hpp"
+#include <iostream>
+#include <vector>
+#include <stdexcept>
+
+void printUnit(const Unit& u) {
+    std::cout << "  [ID: " << u.getId() << "] "
+        << u.getCategory() << " -> " << u.getType()
+        << " | Pos: (" << u.getX() << ", " << u.getY() << ")"
+        << " | HP: " << u.getHealth().getCurrent() << "/" << u.getHealth().getMax()
+        << " | Armor: " << u.getArmor().getValue()
+        << " | Attack: " << u.getAttack().getValue() << "\n";
+}
+
+int main() {
+    std::cout << "=== SCENARIO 1: Factories and Iterator ===\n";
+    GameField field(10, 10, 4);
+
+    std::cout << "Iterating over empty field (count = " << field.size() << "):\n";
+    for (const Unit& u : field) {
+        printUnit(u);
+    }
+    std::cout << "Empty field iteration finished safely.\n\n";
+
+    InfantryFactory infantryFactory;
+    ArcherFactory archerFactory;
+    CavalryFactory cavalryFactory;
+
+    field.spawnUnit(infantryFactory, UnitVariant::First, 1, 2); 
+    field.spawnUnit(archerFactory, UnitVariant::Second, 4, 5);
+    field.spawnUnit(cavalryFactory, UnitVariant::First, 7, 1);
+
+    std::cout << "Units on field after spawning (count = " << field.size() << "):\n";
+    for (const Unit& u : field) {
+        printUnit(u);
+    }
+    std::cout << "\n";
+
+
+
+    std::cout << "=== SCENARIO 2: Deep Copy and Move Semantics ===\n";
+
+    GameField copyField = field;
+
+    Unit* copiedUnit = copyField.getUnit(1, 2);
+    if (copiedUnit != nullptr) {
+        copiedUnit->takeDamage(55);
+        copyField.moveUnit(1, 2, 3, 3);
+    }
+
+    std::cout << "Original field unit at (1, 2) [must be unchanged]:\n";
+    if (const Unit* origUnit = field.getUnit(1, 2)) {
+        printUnit(*origUnit);
+    }
+
+    std::cout << "Copied field unit moved to (3, 3) and damaged:\n";
+    if (const Unit* modUnit = copyField.getUnit(3, 3)) {
+        printUnit(*modUnit);
+    }
+
+    GameField movedField = std::move(copyField);
+    std::cout << "After std::move -> movedField size: " << movedField.size()
+        << ", copyField size: " << copyField.size() << "\n\n";
+
+
+
+    std::cout << "=== SCENARIO 3: Error Handling and Safe Removal ===\n";
+
+    try {
+        field.spawnUnit(infantryFactory, UnitVariant::Second, -1, 15);
+    }
+    catch (const std::exception& e) {
+        std::cout << "Caught expected error (bounds): " << e.what()
+            << " | Field size: " << field.size() << "\n";
+    }
+
+    try {
+        field.spawnUnit(cavalryFactory, UnitVariant::Second, 1, 2);
+    }
+    catch (const std::exception& e) {
+        std::cout << "Caught expected error (occupied): " << e.what()
+            << " | Field size: " << field.size() << "\n";
+    }
+
+    field.spawnUnit(archerFactory, UnitVariant::First, 0, 0);
+    try {
+        field.spawnUnit(infantryFactory, UnitVariant::Second, 9, 9);
+    }
+    catch (const std::exception& e) {
+        std::cout << "Caught expected error (maxUnits): " << e.what()
+            << " | Field size: " << field.size() << "\n";
+    }
+
+    Unit* target = field.getUnit(0, 0);
+    if (target != nullptr) {
+        target->takeDamage(500);
+    }
+
+    std::vector<int> deadUnitIds;
+    for (const Unit& u : field) {
+        if (u.getHealth().isZero()) {
+            deadUnitIds.push_back(u.getId());
+        }
+    }
+
+    for (int id : deadUnitIds) {
+        field.removeUnitByID(id);
+        std::cout << "Safely removed dead unit with ID: " << id << "\n";
+    }
+
+    std::cout << "Final field size: " << field.size() << "\n";
+    return 0;
+}
