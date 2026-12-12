@@ -63,6 +63,12 @@ int main() {
     std::cout << "After std::move -> movedField size: " << movedField.size()
         << ", copyField size: " << copyField.size() << "\n\n";
 
+    int targetID = movedField.begin()->getId();
+    movedField.removeUnitByID(targetID);
+    std::cout << "After removeUnitByID(" << targetID << ") in movedField -> "
+        << "movedField size: " << movedField.size()
+        << ", original field size: " << field.size() << "\n\n";
+
 
 
     std::cout << "=== SCENARIO 3: Error Handling and Safe Removal ===\n";
@@ -107,6 +113,27 @@ int main() {
     for (int id : deadUnitIds) {
         field.removeUnitByID(id);
         std::cout << "Safely removed dead unit with ID: " << id << "\n";
+    }
+
+    std::cout << "Remaining units after safe removal (count = " << field.size() << "):\n";
+    for (const Unit& u : field) {
+        printUnit(u);
+    }
+    std::cout << "\n";
+
+    std::cout << "=== Health Invariant Check ===\n";
+    Health testHp(1);
+    testHp.decrease(5);
+    std::cout << "Health(1) after decrease(5): " << testHp.getCurrent()
+        << " (isZero = " << std::boolalpha << testHp.isZero() << ")\n";
+    testHp.increase(10);
+    std::cout << "Health(1) after increase(10): " << testHp.getCurrent()
+        << "/" << testHp.getMax() << "\n";
+    try {
+        testHp.decrease(-3);
+    }
+    catch (const std::invalid_argument& e) {
+        std::cout << "Caught expected Health error: " << e.what() << "\n";
     }
 
     std::cout << "Final field size: " << field.size() << "\n";
