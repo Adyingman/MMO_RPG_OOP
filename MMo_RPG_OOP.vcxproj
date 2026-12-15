@@ -140,14 +140,21 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="Attributes.cpp" />
+    <ClCompile Include="Base.cpp" />
     <ClCompile Include="GameField.cpp" />
     <ClCompile Include="main.cpp" />
+    <ClCompile Include="NeutralObject.cpp" />
+    <ClCompile Include="Terrain.cpp" />
     <ClCompile Include="Unit.cpp" />
     <ClCompile Include="UnitFactory.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Attributes.hpp" />
+    <ClInclude Include="Base.hpp" />
     <ClInclude Include="GameField.hpp" />
+    <ClInclude Include="NaturalObject.hpp" />
+    <ClInclude Include="Observer.hpp" />
+    <ClInclude Include="Terrain.hpp" />
     <ClInclude Include="Unit.hpp" />
     <ClInclude Include="UnitFactory.hpp" />
   </ItemGroup>
