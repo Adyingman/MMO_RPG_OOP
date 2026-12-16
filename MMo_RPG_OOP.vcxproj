@@ -152,7 +152,7 @@
     <ClInclude Include="Attributes.hpp" />
     <ClInclude Include="Base.hpp" />
     <ClInclude Include="GameField.hpp" />
-    <ClInclude Include="NaturalObject.hpp" />
+    <ClInclude Include="NeutralObject.hpp" />
     <ClInclude Include="Observer.hpp" />
     <ClInclude Include="Terrain.hpp" />
     <ClInclude Include="Unit.hpp" />
