@@ -77,11 +77,15 @@ void Base::createUnit(GameField& field, const UnitFactory& factory, UnitVariant 
 
     std::unique_ptr<Unit> newUnit = factory.createUnit(variant, spawnX, spawnY);
     int newUnitId = newUnit->getId();
-    newUnit->subscribe(this);
 
     field.addUnit(std::move(newUnit), spawnX, spawnY);
 
+    Unit* placedUnit = field.getUnit(spawnX, spawnY);
+    if (placedUnit != nullptr) {
+        placedUnit->subscribe(this);
+    }
     ownedUnitIds.push_back(newUnitId);
+
     std::cout << "[Base] Created and registered Unit ID " << newUnitId
         << " at (" << spawnX << ", " << spawnY << "). Active units: "
         << ownedUnitIds.size() << "/" << maxUnits << "\n";

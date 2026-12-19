@@ -174,6 +174,10 @@ void TerrainMap::moveUnitWithTerrain(GameField& field, int fromX, int fromY, int
         throw std::runtime_error("Error: no unit at source coordinates");
     }
 
+    if (field.getUnit(toX, toY) != nullptr) {
+        throw std::runtime_error("Error: destination cell is already occupied");
+    }
+
     TerrainProxy targetProxy = getTerrainAt(toX, toY, true);
     if (!targetProxy.isPassable(*unit)) {
         throw std::runtime_error("Error: unit category cannot enter " + targetProxy.getName());

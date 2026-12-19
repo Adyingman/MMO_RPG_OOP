@@ -98,6 +98,12 @@ int main() {
         chest->collect(*swordsman); // Повторный вызов на пустом сундуке
 
         *swordsman -= *trap;
+        std::cout << "  Swordsman HP after 1st trap trigger: " << swordsman->getHealth().getCurrent() << "\n";
+        *swordsman -= *trap; // Повторное срабатывание многоразовой ловушки
+        std::cout << "  Swordsman HP after 2nd trap trigger: " << swordsman->getHealth().getCurrent() << "\n";
+
+        *archer -= *trap;
+        *cavalry -= *trap;
         *archer -= *trap;
         *cavalry -= *trap;
 
