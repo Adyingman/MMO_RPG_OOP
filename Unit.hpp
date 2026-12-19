@@ -1,10 +1,11 @@
 #pragma once 
 
 #include "Attributes.hpp"
+#include "Observer.hpp"
 #include <string>
 #include <memory>
 
-class Unit {
+class Unit : public IObservable {
 private:
 	static inline int nextID = 1;
 
@@ -33,6 +34,8 @@ public:
 
 	void setPosition(int newX, int newY);
 	void takeDamage(int rawDamage);
+	void heal(int amount);
+	void attackTarget(Unit& target);
 };
 
 

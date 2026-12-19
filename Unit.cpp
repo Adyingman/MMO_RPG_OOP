@@ -1,4 +1,5 @@
 #include "Unit.hpp"
+#include <stdexcept>
 
 Unit::Unit(int maxHp, int armVal, int atkVal, int startX, int startY)
     : id(nextID++), x(startX), y(startY), health(maxHp), armor(armVal), attack(atkVal) {}
@@ -33,8 +34,31 @@ void Unit::setPosition(int newX, int newY) {
 }
 
 void Unit::takeDamage(int rawDamage) {
+    bool wasAlive = !health.isZero();
     int finalDamage = armor.reduceDamage(rawDamage);
     health.decrease(finalDamage);
+
+    if (finalDamage > 0) {
+        notify({ UnitEventType::Damaged, id, finalDamage, "combat_tick" });
+    }
+    if (wasAlive && health.isZero()) {
+        notify({ UnitEventType::Destroyed, id, finalDamage, "combat_tick" });
+    }
+}
+
+void Unit::heal(int amount) {
+    health.increase(amount);
+}
+
+void Unit::attackTarget(Unit& target) {
+    if (this == &target) {
+        throw std::invalid_argument("Error: unit cannot attack itself");
+    }
+    if (health.isZero()) {
+        throw std::runtime_error("Error: dead unit cannot attack");
+    }
+    int dmg = attack.calculateDamage();
+    target.takeDamage(dmg);
 }
 
 
