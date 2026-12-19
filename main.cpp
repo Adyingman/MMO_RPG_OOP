@@ -1,7 +1,11 @@
 #include "GameField.hpp"
 #include "UnitFactory.hpp"
+#include "Terrain.hpp"
+#include "NeutralObject.hpp"
+#include "Base.hpp"
 #include <iostream>
 #include <vector>
+#include <memory>
 #include <stdexcept>
 
 void printUnit(const Unit& u) {
@@ -14,175 +18,130 @@ void printUnit(const Unit& u) {
 }
 
 int main() {
-    std::cout << "=== SCENARIO 1: Factories and Iterator ===\n";
-    GameField field(10, 10, 4);
-
-    std::cout << "Iterating over empty field (count = " << field.size() << "):\n";
-    for (const Unit& u : field) {
-        printUnit(u);
-    }
-    std::cout << "Empty field iteration finished safely.\n\n";
-
-    std::cout << "Empty field begin() == end(): " << std::boolalpha
-        << (field.begin() == field.end()) << "\n";
-    int emptyCount = 0;
-    for (const Unit& u : field) {
-        (void)u;
-        emptyCount++;
-    }
-    std::cout << "Empty field iterations: " << emptyCount << "\n\n";
+    std::cout << "=== SCENARIO 1: Base Creation & Unit Spawning ===\n";
+    GameField field(10, 10, 10);
+    Base playerBase(0, 0, 500, 20, 300, 3);
 
     InfantryFactory infantryFactory;
     ArcherFactory archerFactory;
     CavalryFactory cavalryFactory;
 
-    field.spawnUnit(infantryFactory, UnitVariant::First, 1, 2); 
-    field.spawnUnit(archerFactory, UnitVariant::Second, 4, 5);
-    field.spawnUnit(cavalryFactory, UnitVariant::First, 7, 1);
+    playerBase.createUnit(field, infantryFactory, UnitVariant::First, 1, 1);  // Swordsman (ID 1)
+    playerBase.createUnit(field, archerFactory, UnitVariant::Second, 2, 1);   // HeavyArcher (ID 2)
+    playerBase.createUnit(field, cavalryFactory, UnitVariant::First, 1, 2);   // Cataphract (ID 3)
 
-    std::cout << "Units on field after spawning (count = " << field.size() << "):\n";
-    for (const Unit& u : field) {
-        printUnit(u);
+    try {
+        playerBase.createUnit(field, infantryFactory, UnitVariant::Second, 3, 3);
+    }
+    catch (const std::exception& e) {
+        std::cout << "Caught expected base limit error: " << e.what()
+            << " | Base active units: " << playerBase.getActiveUnitCount() << "\n";
+    }
+
+    Base secondBase(9, 9, 500, 20, 300, 2);
+    try {
+        secondBase.createUnit(field, infantryFactory, UnitVariant::Second, 1, 1);
+    }
+    catch (const std::exception& e) {
+        std::cout << "Caught expected occupied cell error: " << e.what()
+            << " | SecondBase active units (must be 0): " << secondBase.getActiveUnitCount() << "\n";
     }
     std::cout << "\n";
 
-    int pairChecks = 0;
-    for (const Unit& outerUnit : field) {
-        for (const Unit& innerUnit : field) {
-            if (outerUnit.getId() != innerUnit.getId()) {
-                pairChecks++;
-            }
+
+
+    std::cout << "=== SCENARIO 2: Terrain & TerrainProxy Movement ===\n";
+    TerrainMap map(10, 10);
+    map.setTerrainAt(2, 2, std::make_shared<Forest>());
+    map.setTerrainAt(3, 1, std::make_shared<Swamp>());
+
+    map.moveUnitWithTerrain(field, 1, 1, 2, 2);
+
+    map.moveUnitWithTerrain(field, 2, 1, 3, 1);
+
+    TerrainProxy forestProxy = map.getTerrainAt(2, 2, false);
+    if (const Unit* swordsman = field.getUnit(2, 2)) {
+        std::cout << "Repeated query check on Forest (2, 2): Defense bonus = +"
+            << forestProxy.getDefenseBonus(*swordsman) << " (no stacking)\n";
+    }
+
+    try {
+        map.moveUnitWithTerrain(field, 1, 2, 2, 2);
+    }
+    catch (const std::exception& e) {
+        std::cout << "Caught expected terrain restriction: " << e.what() << "\n";
+        if (const Unit* cav = field.getUnit(1, 2)) {
+            std::cout << "Confirmed: Cataphract stayed at (" << cav->getX() << ", " << cav->getY() << ")\n";
         }
-    }
-    std::cout << "Nested independent iteration pairs checked: " << pairChecks << "\n\n";
-
-
-
-    std::cout << "=== SCENARIO 2: Deep Copy and Move Semantics ===\n";
-
-    GameField copyField = field;
-
-    Unit* copiedUnit = copyField.getUnit(1, 2);
-    if (copiedUnit != nullptr) {
-        copiedUnit->takeDamage(55);
-        copyField.moveUnit(1, 2, 3, 3);
-    }
-
-    std::cout << "Original field unit at (1, 2) [must be unchanged]:\n";
-    if (const Unit* origUnit = field.getUnit(1, 2)) {
-        printUnit(*origUnit);
-    }
-
-    std::cout << "Copied field unit moved to (3, 3) and damaged:\n";
-    if (const Unit* modUnit = copyField.getUnit(3, 3)) {
-        printUnit(*modUnit);
-    }
-
-    GameField movedField = std::move(copyField);
-    std::cout << "After std::move -> movedField size: " << movedField.size()
-        << ", copyField size: " << copyField.size() << "\n\n";
-
-    copyField.spawnUnit(infantryFactory, UnitVariant::First, 0, 0);
-    std::cout << "Moved-from field reused safely, new size: " << copyField.size() << "\n\n";
-
-    int targetID = movedField.begin()->getId();
-    movedField.removeUnitByID(targetID);
-    std::cout << "After removeUnitByID(" << targetID << ") in movedField -> "
-        << "movedField size: " << movedField.size()
-        << ", original field size: " << field.size() << "\n\n";
-
-    if (const Unit* stillAliveOrig = field.getUnit(1, 2)) {
-        std::cout << "Confirmed: original unit with ID " << stillAliveOrig->getId()
-            << " is still alive at (" << stillAliveOrig->getX() << ", "
-            << stillAliveOrig->getY() << ") with HP "
-            << stillAliveOrig->getHealth().getCurrent() << "\n\n";
-    }
-
-
-    std::cout << "=== SCENARIO 3: Error Handling and Safe Removal ===\n";
-
-    try {
-        field.spawnUnit(infantryFactory, UnitVariant::Second, -1, 15);
-    }
-    catch (const std::exception& e) {
-        std::cout << "Caught expected error (bounds): " << e.what()
-            << " | Field size: " << field.size() << "\n";
-    }
-
-    try {
-        field.spawnUnit(cavalryFactory, UnitVariant::Second, 1, 2);
-    }
-    catch (const std::exception& e) {
-        std::cout << "Caught expected error (occupied): " << e.what()
-            << " | Field size: " << field.size() << "\n";
-    }
-
-    field.spawnUnit(archerFactory, UnitVariant::First, 0, 0);
-    try {
-        field.spawnUnit(infantryFactory, UnitVariant::Second, 9, 9);
-    }
-    catch (const std::exception& e) {
-        std::cout << "Caught expected error (maxUnits): " << e.what()
-            << " | Field size: " << field.size() << "\n";
-    }
-
-    Unit* target = field.getUnit(0, 0);
-    if (target != nullptr) {
-        target->takeDamage(500);
-    }
-
-    std::vector<int> deadUnitIds;
-    for (const Unit& u : field) {
-        if (u.getHealth().isZero()) {
-            deadUnitIds.push_back(u.getId());
-        }
-    }
-
-    for (int id : deadUnitIds) {
-        field.removeUnitByID(id);
-        std::cout << "Safely removed dead unit with ID: " << id << "\n";
-    }
-
-    std::cout << "Remaining units after safe removal (count = " << field.size() << "):\n";
-    for (const Unit& u : field) {
-        printUnit(u);
     }
     std::cout << "\n";
 
-    std::cout << "=== Health Invariant Check ===\n";
-    Health testHp(1);
-    testHp.decrease(5);
-    std::cout << "Health(1) after decrease(5): " << testHp.getCurrent()
-        << " (isZero = " << std::boolalpha << testHp.isZero() << ")\n";
-    testHp.increase(10);
-    std::cout << "Health(1) after increase(10): " << testHp.getCurrent()
-        << "/" << testHp.getMax() << "\n";
-    try {
-        testHp.decrease(-3);
+
+
+    std::cout << "=== SCENARIO 3: Neutral Objects, Strategy & Operators ===\n";
+    auto chest = std::make_shared<TreasureChest>(4, 4, 150);
+    auto trap = std::make_shared<Trap>(5, 5, 45);
+    auto altar = std::make_shared<Altar>(6, 6);
+    auto energy = std::make_shared<EnergySource>(7, 7, 40);
+
+    map.setNeutralObjectAt(4, 4, chest);
+    map.setNeutralObjectAt(5, 5, trap);
+    map.setNeutralObjectAt(6, 6, altar);
+    map.setNeutralObjectAt(7, 7, energy);
+
+    Unit* swordsman = field.getUnit(2, 2);
+    Unit* archer = field.getUnit(3, 1);
+    Unit* cavalry = field.getUnit(1, 2);
+
+    if (swordsman && archer && cavalry) {
+        chest->collect(*swordsman);
+        chest->collect(*swordsman); // Повторный вызов на пустом сундуке
+
+        *swordsman -= *trap;
+        *archer -= *trap;
+        *cavalry -= *trap;
+
+        altar->empower(*swordsman); // Применит InfantryBuffStrategy (+25 HP)
+        *archer += *altar;          // Применит ArcherBuffStrategy (+35 HP) через оператор +=
+        altar->empower(*cavalry);   // Применит CavalryBuffStrategy (+15 HP)
+
+        *swordsman += *energy;
+        printUnit(*swordsman);
     }
-    catch (const std::invalid_argument& e) {
-        std::cout << "Caught expected Health error: " << e.what() << "\n";
+    std::cout << "\n";
+
+
+
+    std::cout << "=== SCENARIO 4: Unit Combat & Base Observer Notification ===\n";
+    secondBase.createUnit(field, cavalryFactory, UnitVariant::Second, 4, 1); // HorseArcher
+    Unit* enemyHorseArcher = field.getUnit(4, 1);
+
+    if (enemyHorseArcher && archer) {
+        while (!archer->getHealth().isZero()) {
+            enemyHorseArcher->attackTarget(*archer);
+        }
+
+        archer->takeDamage(50);
+        std::cout << "Base active units after archer death (must be 2/3): "
+            << playerBase.getActiveUnitCount() << "/" << playerBase.getMaxUnits() << "\n";
+
+        field.removeUnitByID(archer->getId());
+    }
+    std::cout << "\n";
+
+
+
+    std::cout << "=== SCENARIO 5: Deep Copy & Non-Duplicated Subscriptions ===\n";
+    GameField snapshotField = field;
+    if (Unit* clonedSwordsman = snapshotField.getUnit(2, 2)) {
+        clonedSwordsman->takeDamage(500);
+        std::cout << "Cloned unit killed in snapshotField. Original Base active units (still 2/3): "
+            << playerBase.getActiveUnitCount() << "/" << playerBase.getMaxUnits() << "\n";
     }
 
-    std::cout << "\n=== Damage Formula Check ===\n";
-    Swordsman dummy(0, 0);
-    dummy.takeDamage(10);
-    std::cout << "After damage 10 (armor 15): HP = " << dummy.getHealth().getCurrent() << "/120\n";
-    dummy.takeDamage(25);
-    std::cout << "After damage 25 (armor 15): HP = " << dummy.getHealth().getCurrent() << "/120\n";
-    dummy.takeDamage(25);
-    std::cout << "After second damage 25: HP = " << dummy.getHealth().getCurrent() << "/120\n";
+    playerBase.detachFromField(field);
+    secondBase.detachFromField(field);
 
-    std::cout << "\n=== Clone Health Invariant Check ===\n";
-    Swordsman origKnight(2, 2);
-    origKnight.takeDamage(50);
-    std::unique_ptr<Unit> clonedKnight = origKnight.clone();
-    clonedKnight->takeDamage(30);
-    std::cout << "Original HP: " << origKnight.getHealth().getCurrent()
-        << "/" << origKnight.getHealth().getMax()
-        << " | Cloned HP: " << clonedKnight->getHealth().getCurrent()
-        << "/" << clonedKnight->getHealth().getMax() << "\n";
-
-    std::cout << "Final field size: " << field.size() << "\n";
+    std::cout << "All Lab 2 scenarios completed successfully!\n";
     return 0;
 }
