@@ -147,6 +147,10 @@
     <ClCompile Include="GameField.cpp" />
     <ClCompile Include="GameMediator.cpp" />
     <ClCompile Include="Handler.cpp" />
+    <ClCompile Include="LogEvent.cpp" />
+    <ClCompile Include="LogFormatter.cpp" />
+    <ClCompile Include="Logger.cpp" />
+    <ClCompile Include="LoggingProxy.cpp" />
     <ClCompile Include="main.cpp" />
     <ClCompile Include="NeutralObject.cpp" />
     <ClCompile Include="Terrain.cpp" />
@@ -162,6 +166,10 @@
     <ClInclude Include="GameField.hpp" />
     <ClInclude Include="GameMediator.hpp" />
     <ClInclude Include="Handler.hpp" />
+    <ClInclude Include="LogEvent.hpp" />
+    <ClInclude Include="LogFormatter.hpp" />
+    <ClInclude Include="Logger.hpp" />
+    <ClInclude Include="LoggingProxy.hpp" />
     <ClInclude Include="NeutralObject.hpp" />
     <ClInclude Include="Observer.hpp" />
     <ClInclude Include="Terrain.hpp" />

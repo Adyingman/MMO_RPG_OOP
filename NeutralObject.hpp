@@ -3,6 +3,7 @@
 #include "Unit.hpp"
 #include <string>
 #include <memory>
+#include <ostream>
 
 class IInteractionStrategy {
 public:
@@ -120,3 +121,7 @@ public:
     EnergySource(int posX, int posY, int healAmount = 30);
     std::string getName() const override;
 };
+
+
+
+std::ostream& operator<<(std::ostream& os, const NeutralObject& obj);
