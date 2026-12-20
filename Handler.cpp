@@ -110,24 +110,27 @@ std::unique_ptr<ICommand> AttackHandler::handle(std::string& cmd) {
 
 std::unique_ptr<ICommand> CollectHandler::handle(std::string& cmd) {
     auto tokens = tokenize(cmd);
-    if (!tokens.empty() && tokens[0] == "collect") {
-        if (tokens.size() < 5 || tokens[1] != "unit" || tokens[3] != "from") {
-            throw std::invalid_argument("Syntax error. Expected: collect unit <id> from <x>,<y>");
+    if (!tokens.empty() && (tokens[0] == "collect" || tokens[0] == "gather")) {
+        if (tokens.size() < 5 || tokens[1] != "unit" || (tokens[3] != "from" && tokens[3] != "at")) {
+            throw std::invalid_argument("Syntax error. Expected: collect|gather unit <ID> from|at <x>,<y>");
         }
-        int unitId = 0;
-        if (!parseInt(tokens[2], unitId)) {
+        int unitID = 0;
+        if (!parseInt(tokens[2], unitID)) {
             throw std::invalid_argument("Invalid unit ID in collect command");
         }
 
         int x = 0, y = 0;
+        if (tokens.size() == 5 && tokens[4] == "forest") {
+            return std::make_unique<CollectResourceCommand>(unitID, 4, 4);
+        }
         if (tokens.size() == 5 && parseCoords(tokens[4], x, y)) {
-            return std::make_unique<CollectResourceCommand>(unitId, x, y);
+            return std::make_unique<CollectResourceCommand>(unitID, x, y);
         }
         if (tokens.size() == 5 && parseInt(tokens[4], x)) {
-            return std::make_unique<CollectResourceCommand>(unitId, x, x);
+            return std::make_unique<CollectResourceCommand>(unitID, x, x);
         }
         if (tokens.size() == 6 && parseInt(tokens[4], x) && parseInt(tokens[5], y)) {
-            return std::make_unique<CollectResourceCommand>(unitId, x, y);
+            return std::make_unique<CollectResourceCommand>(unitID, x, y);
         }
         throw std::invalid_argument("Invalid target location in collect command");
     }
@@ -231,6 +234,52 @@ std::unique_ptr<ICommand> StatsHandler::handle(std::string& cmd) {
             return std::make_unique<StatsCommand>(tokens[1]);
         }
         throw std::invalid_argument("Syntax error. Expected: stats [all | units | buildings | resources]");
+    }
+    return Handler::handle(cmd);
+}
+
+
+
+std::unique_ptr<ICommand> SetLoggerHandler::handle(std::string& cmd) {
+    auto tokens = tokenize(cmd);
+    if (!tokens.empty() && tokens[0] == "set_logger") {
+        if (tokens.size() == 2) {
+            return std::make_unique<SetLoggerCommand>(tokens[1]);
+        }
+        if (tokens.size() == 3 && tokens[1] == "file") {
+            return std::make_unique<SetLoggerCommand>(tokens[1], tokens[2]);
+        }
+        throw std::invalid_argument("Syntax error. Expected: set_logger <console | file <filename> | null>");
+    }
+    return Handler::handle(cmd);
+}
+
+
+
+std::unique_ptr<ICommand> SetFormatHandler::handle(std::string& cmd) {
+    auto tokens = tokenize(cmd);
+    if (!tokens.empty() && tokens[0] == "set_format") {
+        if (tokens.size() != 2) {
+            throw std::invalid_argument("Syntax error. Expected: set_format <text | json | csv>");
+        }
+        return std::make_unique<SetFormatCommand>(tokens[1]);
+    }
+    return Handler::handle(cmd);
+}
+
+
+
+std::unique_ptr<ICommand> DamageHandler::handle(std::string& cmd) {
+    auto tokens = tokenize(cmd);
+    if (!tokens.empty() && tokens[0] == "damage") {
+        if (tokens.size() != 4 || tokens[1] != "unit") {
+            throw std::invalid_argument("Syntax error. Expected: damage unit <ID> <amount>");
+        }
+        int unitID = 0, dmg = 0;
+        if (!parseInt(tokens[2], unitID) || !parseInt(tokens[3], dmg)) {
+            throw std::invalid_argument("Invalid arguments in damage command");
+        }
+        return std::make_unique<DamageUnitCommand>(unitID, dmg);
     }
     return Handler::handle(cmd);
 }

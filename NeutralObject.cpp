@@ -204,3 +204,10 @@ EnergySource::EnergySource(int posX, int posY, int healAmount)
 std::string EnergySource::getName() const {
     return "EnergySource";
 }
+
+
+
+std::ostream& operator<<(std::ostream& os, const NeutralObject& obj) {
+    os << obj.getName() << " at (" << obj.getX() << "," << obj.getY() << ")";
+    return os;
+}

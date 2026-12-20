@@ -110,6 +110,32 @@ public:
     std::string execute(GameFacade& facade) override;
 };
 
+class SetLoggerCommand : public ICommand {
+private:
+    std::string loggerType;
+    std::string filename;
+public:
+    SetLoggerCommand(const std::string& type, const std::string& file = "game_log.json");
+    std::string execute(GameFacade& facade) override;
+};
+
+class SetFormatCommand : public ICommand {
+private:
+    std::string formatType;
+public:
+    explicit SetFormatCommand(const std::string& fmt);
+    std::string execute(GameFacade& facade) override;
+};
+
+class DamageUnitCommand : public ICommand {
+private:
+    int unitID;
+    int damage;
+public:
+    DamageUnitCommand(int id, int dmg);
+    std::string execute(GameFacade& facade) override;
+};
+
 class HelpCommand : public ICommand {
 public:
     std::string execute(GameFacade& facade) override;

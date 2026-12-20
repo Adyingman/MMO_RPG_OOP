@@ -152,3 +152,12 @@ std::unique_ptr<Unit> HorseArcher::clone() const {
 std::string HorseArcher::getType() const {
     return "HorseArcher";
 }
+
+
+
+std::ostream& operator<<(std::ostream& os, const Unit& unit) {
+    os << unit.getType() << " (ID=" << unit.getId() << ", Cat=" << unit.getCategory()
+        << ", Pos=(" << unit.getX() << "," << unit.getY() << ")"
+        << ", HP=" << unit.getHealth().getCurrent() << "/" << unit.getHealth().getMax() << ")";
+    return os;
+}

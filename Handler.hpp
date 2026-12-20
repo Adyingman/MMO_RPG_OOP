@@ -72,6 +72,21 @@ public:
     std::unique_ptr<ICommand> handle(std::string& cmd) override;
 };
 
+class SetLoggerHandler : public Handler {
+public:
+    std::unique_ptr<ICommand> handle(std::string& cmd) override;
+};
+
+class SetFormatHandler : public Handler {
+public:
+    std::unique_ptr<ICommand> handle(std::string& cmd) override;
+};
+
+class DamageHandler : public Handler {
+public:
+    std::unique_ptr<ICommand> handle(std::string& cmd) override;
+};
+
 class HelpHandler : public Handler {
 public:
     std::unique_ptr<ICommand> handle(std::string& cmd) override;

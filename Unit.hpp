@@ -4,6 +4,7 @@
 #include "Observer.hpp"
 #include <string>
 #include <memory>
+#include <ostream>
 
 class Unit : public IObservable {
 private:
@@ -105,3 +106,7 @@ public:
 	std::unique_ptr<Unit> clone() const override;
 	std::string getType() const override;
 };
+
+
+
+std::ostream& operator<<(std::ostream& os, const Unit& unit);

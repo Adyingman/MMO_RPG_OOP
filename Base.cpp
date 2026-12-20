@@ -192,3 +192,13 @@ void Base::distributeResources(const std::string& resourceType, int buildingID, 
     }
     spendResources(amount);
 }
+
+
+
+std::ostream& operator<<(std::ostream& os, const Base& base) {
+    os << "Base (Pos=(" << base.getX() << "," << base.getY() << ")"
+        << ", HP=" << base.getHealth().getCurrent() << "/" << base.getHealth().getMax()
+        << ", Res=" << base.getResources()
+        << ", Units=" << base.getActiveUnitCount() << "/" << base.getMaxUnits() << ")";
+    return os;
+}

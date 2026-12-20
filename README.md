@@ -92,3 +92,37 @@ g++ -std=c++17 -Wall -Wextra -pedantic Attributes.cpp Unit.cpp UnitFactory.cpp G
 g++ -std=c++17 -Wall -Wextra -pedantic Attributes.cpp Unit.cpp UnitFactory.cpp GameField.cpp Terrain.cpp NeutralObject.cpp Building.cpp Base.cpp GameMediator.cpp GameFacade.cpp Command.cpp Handler.cpp main.cpp -o mmo_rpg
 ./mmo_rpg
 ```
+
+# MMO RPG — Работа №4: Гибкая система логирования (C++17)
+
+Репозиторий: https://github.com
+
+## Архитектура и преемственность модулей (Работы №1–4)
+* `Attributes.hpp / .cpp` (Лаба 1) — классы атрибутов (`Health`, `Armor`, `Attack`) с инкапсуляцией и проверкой инвариантов.
+* `Unit.hpp / .cpp` (Лаба 1–4) — абстрактный `Unit` (`IObservable`), 3 категории, 6 видов юнитов, боевое взаимодействие (`attackTarget`), лечение (`heal`) и потоковый вывод (`operator<<`).
+* `UnitFactory.hpp / .cpp` (Лаба 1) — порождающий паттерн **Factory Method**.
+* `GameField.hpp / .cpp` (Лаба 1) — игровое поле с единым источником истины, глубоким копированием и собственным итератором.
+* `Observer.hpp` (Лаба 2) — паттерн **Observer** для уведомления базы о событиях юнитов.
+* `Terrain.hpp / .cpp` (Лаба 2) — ландшафт (`Plain`, `Forest`, `Swamp`), `TerrainMap` и паттерн **Proxy** (`TerrainProxy`).
+* `NeutralObject.hpp / .cpp` (Лаба 2–4) — нейтральные объекты (`TreasureChest`, `Trap`, `Altar`, `EnergySource`), паттерн **Strategy**, перегруженные операторы и `operator<<`.
+* `Building.hpp / .cpp` и `Base.hpp / .cpp` (Лаба 2–4) — база (`IObserver`), модель зданий (`Building`), единый учёт ресурсов, исследований и `operator<<`.
+* `GameMediator.hpp / .cpp` (Лаба 3–4) — паттерн **Mediator**, координирующий все подсистемы и записывающий события через `LoggingProxy`.
+* `GameFacade.hpp / .cpp` (Лаба 3–4) — паттерн **Facade**, единая точка входа для всех операций и пользовательского ввода (`USER`).
+* `Command.hpp / .cpp` и `Handler.hpp / .cpp` (Лаба 3–4) — паттерны **Command** и **Chain of Responsibility**, включая команды `set_logger`, `set_format`, `damage` и `gather`.
+* `LogEvent.hpp / .cpp` (Лаба 4) — структура события логирования (`timestamp`, `level`, `source`, `message`) с генерацией времени в формате ISO.
+* `LogFormatter.hpp / .cpp` (Лаба 4) — паттерн **Adapter** (`ILogFormatter`, `TextFormatter`, `JsonFormatter` с экранированием спецсимволов, `CsvFormatter` с заменой `;` и переносов строк, фабрика `createFormatter`).
+* `Logger.hpp / .cpp` (Лаба 4) — интерфейс `ILogger` и реализации `ConsoleLogger`, `FileLogger` (RAII, запрет копирования), `NullLogger`.
+* `LoggingProxy.hpp / .cpp` (Лаба 4) — паттерн **Proxy** для динамического переключения приёмников вывода и форматов в рантайме.
+* `main.cpp` — автоматическая демонстрация сценариев №1–4 Лабы 4, проверка `operator<<` и интерактивный консольный цикл.
+
+## Контракт подсистемы логирования и управление ресурсами
+1. **Управление файловым ресурсом (RAII и семантика копирования):** Класс `FileLogger` владеет объектом `std::ofstream`. Копирующий конструктор и копирующее присваивание явно запрещены (`= delete`), чтобы исключить совместное владение открытым файловым дескриптором. Закрытие файла выполняется автоматически в деструкторе `~FileLogger()`, в том числе при переключении логгера в `LoggingProxy::setLogger` через `std::unique_ptr<ILogger>`.
+2. **Адаптеры форматов (`ILogFormatter`):** Поддерживаются форматы `text` (`[timestamp] [level] [source] message`), `json` (с экранированием `"`, `\`, `\n`, `\r`, `\t`) и `csv` (с заменой `;` и переводов строк на пробелы).
+3. **Категории событий:** Логируются действия пользователя (`USER`), события юнитов (`UNIT:<Type>`), действия базы (`BASE`), расчёт урона и уничтожение юнитов (`COMBAT` с уровнем `ALERT` при гибели) и взаимодействия с окружением (`ENV`).
+4. **Потоковый вывод (`operator<<`):** Для классов `Unit`, `Base` и `NeutralObject` определена перегрузка `std::ostream& operator<<(std::ostream&, const T&)` для унифицированной сериализации состояния в поток и логгер.
+
+## Сборка и запуск из командной строки
+```bash
+g++ -std=c++17 -Wall -Wextra -pedantic Attributes.cpp Unit.cpp UnitFactory.cpp GameField.cpp Terrain.cpp NeutralObject.cpp Building.cpp Base.cpp LogEvent.cpp LogFormatter.cpp Logger.cpp LoggingProxy.cpp GameMediator.cpp GameFacade.cpp Command.cpp Handler.cpp main.cpp -o mmo_rpg
+./mmo_rpg
+```

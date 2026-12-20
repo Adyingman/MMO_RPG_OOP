@@ -8,6 +8,7 @@
 #include <vector>
 #include <cstddef>
 #include <set>
+#include <ostream>
 
 class Base : public IObserver {
 private:
@@ -57,3 +58,7 @@ public:
 
     void distributeResources(const std::string& resourceType, int buildingID, int amount);
 };
+
+
+
+std::ostream& operator<<(std::ostream& os, const Base& base);
