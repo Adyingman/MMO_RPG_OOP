@@ -57,3 +57,38 @@ g++ -std=c++17 -Wall -Wextra -pedantic Attributes.cpp Unit.cpp UnitFactory.cpp G
 g++ -std=c++17 -Wall -Wextra -pedantic Attributes.cpp Unit.cpp UnitFactory.cpp GameField.cpp Terrain.cpp NeutralObject.cpp Base.cpp main.cpp -o mmo_rpg
 ./mmo_rpg
 ```
+
+# MMO RPG — Работа №3: Интерактивное управление игрой (C++17)
+
+Репозиторий: https://github.com
+
+## Архитектура и преемственность модулей (Работы №1–3)
+* `Attributes.hpp / .cpp` (Лаба 1) — классы атрибутов (`Health`, `Armor`, `Attack`) с инкапсуляцией и проверкой инвариантов.
+* `Unit.hpp / .cpp` (Лаба 1–2) — абстрактный `Unit` (`IObservable`), 3 категории, 6 видов юнитов, боевое взаимодействие (`attackTarget`) и лечение (`heal`).
+* `UnitFactory.hpp / .cpp` (Лаба 1) — порождающий паттерн **Factory Method**.
+* `GameField.hpp / .cpp` (Лаба 1) — игровое поле с единым источником истины, глубоким копированием и собственным итератором.
+* `Observer.hpp` (Лаба 2) — паттерн **Observer** для уведомления базы о событиях юнитов.
+* `Terrain.hpp / .cpp` (Лаба 2) — ландшафт (`Plain`, `Forest`, `Swamp`), `TerrainMap` и паттерн **Proxy** (`TerrainProxy`).
+* `NeutralObject.hpp / .cpp` (Лаба 2) — нейтральные объекты (`TreasureChest`, `Trap`, `Altar`, `EnergySource`), паттерн **Strategy** и перегруженные операторы.
+* `Building.hpp / .cpp` и `Base.hpp / .cpp` (Лаба 2–3) — база (`IObserver`), минимальная модель зданий (`Building`), единый учёт ресурсов и исследований.
+* `GameMediator.hpp / .cpp` (Лаба 3) — паттерн **Mediator** для координации всех подсистем без циклов владения.
+* `GameFacade.hpp / .cpp` (Лаба 3) — паттерн **Facade**, единая точка входа для всех операций и текстового ввода.
+* `Command.hpp / .cpp` (Лаба 3) — паттерн **Command** (`ICommand` и 11 конкретных классов команд).
+* `Handler.hpp / .cpp` (Лаба 3) — паттерн **Chain of Responsibility** для разбора и валидации консольных команд.
+* `main.cpp` — автоматическая демонстрация сценариев №1–4, регрессия Лаб 1–2 и интерактивный цикл ввода.
+
+## Таблица адаптаций и согласованного владения
+
+| Компонент | Роль и изменения в Работе №3 | Владение и время жизни |
+| :--- | :--- | :--- |
+| `GameField` | Сохранена модель из Лабы 1 без изменений API | Единолично владеет юнитами через `std::vector<std::unique_ptr<Unit>>` |
+| `Base` | Добавлены здания (`std::vector<Building>`) и исследования (`std::set<std::string>`) | Хранит только логические ID живых юнитов (наблюдение через `IObserver`) |
+| `GameMediator` | Координирует `GameField`, `TerrainMap`, `Base` и `UnitFactory` | Хранит невладеющие ссылки (`&`), не дублирует данные |
+| `GameFacade` | Единый прикладной интерфейс и точка запуска `processInput` | Владеет экземпляром `GameMediator` по значению и головой цепочки `std::unique_ptr<Handler>` |
+| `Handler` / `ICommand` | Разбор строк и инкапсуляция параметров действий пользователя | Каждый узел цепочки владеет следующим через `std::unique_ptr<Handler>` (`next_`) |
+
+## Сборка и запуск из командной строки
+```bash
+g++ -std=c++17 -Wall -Wextra -pedantic Attributes.cpp Unit.cpp UnitFactory.cpp GameField.cpp Terrain.cpp NeutralObject.cpp Building.cpp Base.cpp GameMediator.cpp GameFacade.cpp Command.cpp Handler.cpp main.cpp -o mmo_rpg
+./mmo_rpg
+```

@@ -128,3 +128,67 @@ void Base::onUnitEvent(const UnitEvent& event) {
         break;
     }
 }
+
+const Building& Base::buildBuilding(const std::string& type, int buildX, int buildY, int cost) {
+    if (buildX < 0 || buildY < 0) {
+        throw std::out_of_range("Error: building coordinates out of bounds");
+    }
+    if (hasBuildingAt(buildX, buildY)) {
+        throw std::runtime_error("Error: cell is already occupied by another building");
+    }
+    spendResources(cost);
+    buildings.emplace_back(type, buildX, buildY);
+    return buildings.back();
+}
+
+const Building* Base::getBuildingByID(int buildingID) const {
+    for (const auto& b : buildings) {
+        if (b.getID() == buildingID) {
+            return &b;
+        }
+    }
+    return nullptr;
+}
+
+bool Base::hasBuildingAt(int checkX, int checkY) const {
+    for (const auto& b : buildings) {
+        if (b.getX() == checkX && b.getY() == checkY) {
+            return true;
+        }
+    }
+    return false;
+}
+
+const std::vector<Building>& Base::getBuildings() const {
+    return buildings;
+}
+
+void Base::research(const std::string& techName, int cost) {
+    if (techName.empty()) {
+        throw std::invalid_argument("Error: research name cannot be empty");
+    }
+    if (hasResearch(techName)) {
+        throw std::runtime_error("Error: research already completed: " + techName);
+    }
+    spendResources(cost);
+    completedResearches.insert(techName);
+}
+
+bool Base::hasResearch(const std::string& techName) const {
+    return completedResearches.find(techName) != completedResearches.end();
+}
+
+const std::set<std::string>& Base::getResearches() const {
+    return completedResearches;
+}
+
+void Base::distributeResources(const std::string& resourceType, int buildingID, int amount) {
+    if (resourceType.empty()) {
+        throw std::invalid_argument("Error: resource type cannot be empty");
+    }
+    const Building* target = getBuildingByID(buildingID);
+    if (target == nullptr) {
+        throw std::runtime_error("Error: target building ID not found");
+    }
+    spendResources(amount);
+}

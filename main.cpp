@@ -1,153 +1,120 @@
 #include "GameField.hpp"
-#include "UnitFactory.hpp"
 #include "Terrain.hpp"
 #include "NeutralObject.hpp"
 #include "Base.hpp"
+#include "GameFacade.hpp"
+#include "Handler.hpp"
 #include <iostream>
+#include <string>
 #include <vector>
 #include <memory>
-#include <stdexcept>
 
-void printUnit(const Unit& u) {
-    std::cout << "  [ID: " << u.getId() << "] "
-        << u.getCategory() << " -> " << u.getType()
-        << " | Pos: (" << u.getX() << ", " << u.getY() << ")"
-        << " | HP: " << u.getHealth().getCurrent() << "/" << u.getHealth().getMax()
-        << " | Armor: " << u.getArmor().getValue()
-        << " | Attack: " << u.getAttack().getValue() << "\n";
+// Сборка цепочки обработчиков пользовательского ввода (Chain of Responsibility)
+std::unique_ptr<Handler> buildCommandChain() {
+    auto createHandler = std::make_unique<CreateHandler>();
+    Handler* tail = createHandler.get();
+
+    tail = tail->setNext(std::make_unique<MoveHandler>());
+    tail = tail->setNext(std::make_unique<AttackHandler>());
+    tail = tail->setNext(std::make_unique<CollectHandler>());
+    tail = tail->setNext(std::make_unique<HealHandler>());
+    tail = tail->setNext(std::make_unique<BuildHandler>());
+    tail = tail->setNext(std::make_unique<ResearchHandler>());
+    tail = tail->setNext(std::make_unique<DistributeHandler>());
+    tail = tail->setNext(std::make_unique<ProduceHandler>());
+    tail = tail->setNext(std::make_unique<StatsHandler>());
+    tail = tail->setNext(std::make_unique<HelpHandler>());
+
+    return createHandler;
+}
+
+void runCommand(GameFacade& facade, const std::string& rawCmd) {
+    std::string cmd = rawCmd;
+    std::cout << "> " << cmd << "\n";
+    try {
+        std::string result = facade.processInput(cmd);
+        std::cout << result << "\n\n";
+    }
+    catch (const std::exception& e) {
+        std::cout << "[Command Rejected] " << e.what() << "\n\n";
+    }
 }
 
 int main() {
-    std::cout << "=== SCENARIO 1: Base Creation & Unit Spawning ===\n";
     GameField field(10, 10, 10);
-    Base playerBase(0, 0, 500, 20, 300, 3);
+    TerrainMap terrainMap(10, 10);
+    Base playerBase(0, 0, 500, 20, 500, 8); // Начальные ресурсы: 500, лимит юнитов: 8
 
-    InfantryFactory infantryFactory;
-    ArcherFactory archerFactory;
-    CavalryFactory cavalryFactory;
+    // Настройка ландшафта и нейтральных объектов на карте
+    terrainMap.setTerrainAt(4, 4, std::make_shared<Forest>());
+    terrainMap.setTerrainAt(6, 5, std::make_shared<Swamp>());
+    terrainMap.setNeutralObjectAt(1, 1, std::make_shared<TreasureChest>(1, 1, 150));
+    terrainMap.setNeutralObjectAt(7, 7, std::make_shared<EnergySource>(7, 7, 30));
 
-    playerBase.createUnit(field, infantryFactory, UnitVariant::First, 1, 1);  // Swordsman (ID 1)
-    playerBase.createUnit(field, archerFactory, UnitVariant::Second, 2, 1);   // HeavyArcher (ID 2)
-    playerBase.createUnit(field, cavalryFactory, UnitVariant::First, 1, 2);   // Cataphract (ID 3)
+    GameFacade facade(field, terrainMap, playerBase);
+    facade.setHandlerChain(buildCommandChain());
 
-    try {
-        playerBase.createUnit(field, infantryFactory, UnitVariant::Second, 3, 3);
+    std::cout << "====================================================================\n";
+    std::cout << "  MMO RPG (Lab 3): Facade, Mediator, Command & Chain of Responsibility\n";
+    std::cout << "====================================================================\n\n";
+
+
+
+    std::vector<std::string> demoScript = {
+        "create unit infantry at 5,5",
+        "create unit archer at 2,2",
+        "create unit cavalry at 8,8",
+        "stats",
+
+        "move unit 1 to 4,4",           // Пехота (ID 1) заходит в Лес (4,4)
+        "move unit 3 to 4,4",           // Конница (ID 3) получает отказ на вход в Лес (4,4)
+        "attack unit 2 target 1",       // Лучник (ID 2) атакует Пехоту (ID 1)
+        "heal unit 2 target 1",         // Лечение юнита ID 1
+        "stats units",
+
+        "build barracks at 3,3",
+        "research attack_upgrade",
+        "produce infantry in 1",        // Производит нового юнита рядом с казармой (ID 1)
+        "stats buildings",
+
+        "move unit 1 to 1,1",           // Пехота подходит к сундуку на (1,1)
+        "collect unit 1 from 1",        // Сбор ресурсов из сундука на (1,1)
+        "distribute wood to barracks 50",
+        "stats resources",
+
+        // Проверка устойчивости цепочки к некорректному вводу
+        "unknown_command test",
+        "move unit abc to 1,1"
+    };
+
+    for (const auto& cmd : demoScript) {
+        runCommand(facade, cmd);
     }
-    catch (const std::exception& e) {
-        std::cout << "Caught expected base limit error: " << e.what()
-            << " | Base active units: " << playerBase.getActiveUnitCount() << "\n";
-    }
 
-    Base secondBase(9, 9, 500, 20, 300, 2);
-    try {
-        secondBase.createUnit(field, infantryFactory, UnitVariant::Second, 1, 1);
-    }
-    catch (const std::exception& e) {
-        std::cout << "Caught expected occupied cell error: " << e.what()
-            << " | SecondBase active units (must be 0): " << secondBase.getActiveUnitCount() << "\n";
-    }
-    std::cout << "\n";
+    GameField backupField = field;
+    std::cout << "[Regression Check] Deep copy snapshot created. Units in snapshot: "
+        << backupField.size() << "\n\n";
 
 
 
-    std::cout << "=== SCENARIO 2: Terrain & TerrainProxy Movement ===\n";
-    TerrainMap map(10, 10);
-    map.setTerrainAt(2, 2, std::make_shared<Forest>());
-    map.setTerrainAt(3, 1, std::make_shared<Swamp>());
 
-    map.moveUnitWithTerrain(field, 1, 1, 2, 2);
-
-    map.moveUnitWithTerrain(field, 2, 1, 3, 1);
-
-    TerrainProxy forestProxy = map.getTerrainAt(2, 2, false);
-    if (const Unit* swordsman = field.getUnit(2, 2)) {
-        std::cout << "Repeated query check on Forest (2, 2): Defense bonus = +"
-            << forestProxy.getDefenseBonus(*swordsman) << " (no stacking)\n";
-    }
-
-    try {
-        map.moveUnitWithTerrain(field, 1, 2, 2, 2);
-    }
-    catch (const std::exception& e) {
-        std::cout << "Caught expected terrain restriction: " << e.what() << "\n";
-        if (const Unit* cav = field.getUnit(1, 2)) {
-            std::cout << "Confirmed: Cataphract stayed at (" << cav->getX() << ", " << cav->getY() << ")\n";
+    std::cout << "=== Interactive Mode Started (type 'help' for commands, 'exit' to quit) ===\n";
+    std::string userInput;
+    while (true) {
+        std::cout << "cmd> ";
+        if (!std::getline(std::cin, userInput)) {
+            break;
         }
-    }
-    std::cout << "\n";
-
-
-
-    std::cout << "=== SCENARIO 3: Neutral Objects, Strategy & Operators ===\n";
-    auto chest = std::make_shared<TreasureChest>(4, 4, 150);
-    auto trap = std::make_shared<Trap>(5, 5, 45);
-    auto altar = std::make_shared<Altar>(6, 6);
-    auto energy = std::make_shared<EnergySource>(7, 7, 40);
-
-    map.setNeutralObjectAt(4, 4, chest);
-    map.setNeutralObjectAt(5, 5, trap);
-    map.setNeutralObjectAt(6, 6, altar);
-    map.setNeutralObjectAt(7, 7, energy);
-
-    Unit* swordsman = field.getUnit(2, 2);
-    Unit* archer = field.getUnit(3, 1);
-    Unit* cavalry = field.getUnit(1, 2);
-
-    if (swordsman && archer && cavalry) {
-        chest->collect(*swordsman);
-        chest->collect(*swordsman); // Повторный вызов на пустом сундуке
-
-        *swordsman -= *trap;
-        std::cout << "  Swordsman HP after 1st trap trigger: " << swordsman->getHealth().getCurrent() << "\n";
-        *swordsman -= *trap; // Повторное срабатывание многоразовой ловушки
-        std::cout << "  Swordsman HP after 2nd trap trigger: " << swordsman->getHealth().getCurrent() << "\n";
-
-        *archer -= *trap;
-        *cavalry -= *trap;
-        *archer -= *trap;
-        *cavalry -= *trap;
-
-        altar->empower(*swordsman); // Применит InfantryBuffStrategy (+25 HP)
-        *archer += *altar;          // Применит ArcherBuffStrategy (+35 HP) через оператор +=
-        altar->empower(*cavalry);   // Применит CavalryBuffStrategy (+15 HP)
-
-        *swordsman += *energy;
-        printUnit(*swordsman);
-    }
-    std::cout << "\n";
-
-
-
-    std::cout << "=== SCENARIO 4: Unit Combat & Base Observer Notification ===\n";
-    secondBase.createUnit(field, cavalryFactory, UnitVariant::Second, 4, 1); // HorseArcher
-    Unit* enemyHorseArcher = field.getUnit(4, 1);
-
-    if (enemyHorseArcher && archer) {
-        while (!archer->getHealth().isZero()) {
-            enemyHorseArcher->attackTarget(*archer);
+        if (userInput.empty()) {
+            continue;
         }
-
-        archer->takeDamage(50);
-        std::cout << "Base active units after archer death (must be 2/3): "
-            << playerBase.getActiveUnitCount() << "/" << playerBase.getMaxUnits() << "\n";
-
-        field.removeUnitByID(archer->getId());
-    }
-    std::cout << "\n";
-
-
-
-    std::cout << "=== SCENARIO 5: Deep Copy & Non-Duplicated Subscriptions ===\n";
-    GameField snapshotField = field;
-    if (Unit* clonedSwordsman = snapshotField.getUnit(2, 2)) {
-        clonedSwordsman->takeDamage(500);
-        std::cout << "Cloned unit killed in snapshotField. Original Base active units (still 2/3): "
-            << playerBase.getActiveUnitCount() << "/" << playerBase.getMaxUnits() << "\n";
+        if (userInput == "exit" || userInput == "quit") {
+            std::cout << "Exiting game session.\n";
+            break;
+        }
+        runCommand(facade, userInput);
     }
 
     playerBase.detachFromField(field);
-    secondBase.detachFromField(field);
-
-    std::cout << "All Lab 2 scenarios completed successfully!\n";
     return 0;
 }

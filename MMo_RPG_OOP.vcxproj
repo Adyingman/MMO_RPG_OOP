@@ -141,7 +141,12 @@
   <ItemGroup>
     <ClCompile Include="Attributes.cpp" />
     <ClCompile Include="Base.cpp" />
+    <ClCompile Include="Building.cpp" />
+    <ClCompile Include="Command.cpp" />
+    <ClCompile Include="GameFacade.cpp" />
     <ClCompile Include="GameField.cpp" />
+    <ClCompile Include="GameMediator.cpp" />
+    <ClCompile Include="Handler.cpp" />
     <ClCompile Include="main.cpp" />
     <ClCompile Include="NeutralObject.cpp" />
     <ClCompile Include="Terrain.cpp" />
@@ -151,7 +156,12 @@
   <ItemGroup>
     <ClInclude Include="Attributes.hpp" />
     <ClInclude Include="Base.hpp" />
+    <ClInclude Include="Building.hpp" />
+    <ClInclude Include="Command.hpp" />
+    <ClInclude Include="GameFacade.hpp" />
     <ClInclude Include="GameField.hpp" />
+    <ClInclude Include="GameMediator.hpp" />
+    <ClInclude Include="Handler.hpp" />
     <ClInclude Include="NeutralObject.hpp" />
     <ClInclude Include="Observer.hpp" />
     <ClInclude Include="Terrain.hpp" />
