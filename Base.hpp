@@ -4,8 +4,10 @@
 #include "Attributes.hpp"
 #include "UnitFactory.hpp"
 #include "GameField.hpp"
+#include "Building.hpp"
 #include <vector>
 #include <cstddef>
+#include <set>
 
 class Base : public IObserver {
 private:
@@ -16,6 +18,8 @@ private:
     int resources;
     std::size_t maxUnits;
     std::vector<int> ownedUnitIds;
+    std::vector<Building> buildings;
+    std::set<std::string> completedResearches;
 
 public:
     Base(int posX, int posY, int maxHp, int armVal, int startResources, std::size_t maxBaseUnits);
@@ -41,4 +45,15 @@ public:
     void detachFromField(GameField& field);
 
     void onUnitEvent(const UnitEvent& event) override;
+
+    const Building& buildBuilding(const std::string& type, int buildX, int buildY, int cost);
+    const Building* getBuildingByID(int buildingID) const;
+    bool hasBuildingAt(int checkX, int checkY) const;
+    const std::vector<Building>& getBuildings() const;
+
+    void research(const std::string& techName, int cost);
+    bool hasResearch(const std::string& techName) const;
+    const std::set<std::string>& getResearches() const;
+
+    void distributeResources(const std::string& resourceType, int buildingID, int amount);
 };
