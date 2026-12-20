@@ -4,8 +4,24 @@
 #include <algorithm>
 #include <cctype>
 
-GameMediator::GameMediator(GameField& gameField, TerrainMap& map, Base& base)
-    : field(gameField), terrainMap(map), playerBase(base) {
+GameMediator::GameMediator(GameField& gameField, TerrainMap& map, Base& base,
+    std::shared_ptr<LoggingProxy> logger)
+    : field(gameField), terrainMap(map), playerBase(base), logger_(std::move(logger)) {
+    if (!logger_) {
+        logger_ = std::make_shared<LoggingProxy>();
+    }
+}
+
+void GameMediator::setLogger(std::shared_ptr<LoggingProxy> logger) {
+    if (logger) {
+        logger_ = std::move(logger);
+    }
+}
+
+void GameMediator::writeLog(const std::string& level, const std::string& source, const std::string& msg) const {
+    if (logger_) {
+        logger_->log(LogEvent(level, source, msg));
+    }
 }
 
 Unit* GameMediator::findUnitByID(int unitID) {
@@ -43,7 +59,7 @@ std::pair<const UnitFactory*, UnitVariant> GameMediator::resolveUnitSpec(const s
     if (lower == "heavyarcher") {
         return { &archerFactory, UnitVariant::Second };
     }
-    if (lower == "cavalry" || lower == "cataphract") {
+    if (lower == "cavalry" || lower == "cataphract" || lower == "knight") {
         return { &cavalryFactory, UnitVariant::First };
     }
     if (lower == "horsearcher") {
@@ -64,7 +80,14 @@ std::string GameMediator::createUnit(const std::string& unitType, int x, int y) 
     const Unit* created = field.getUnit(x, y);
     std::ostringstream oss;
     oss << "Created " << (created ? created->getType() : unitType)
-        << " (ID: " << (created ? created->getId() : -1) << ") at (" << x << ", " << y << ")";
+        << " (ID=" << (created ? created->getId() : -1) << ") at (" << x << "," << y << ")";
+
+    writeLog("INFO", "BASE", oss.str());
+    if (created) {
+        std::ostringstream unitLog;
+        unitLog << *created << " spawned on field";
+        writeLog("INFO", "UNIT:" + created->getType(), unitLog.str());
+    }
     return oss.str();
 }
 
@@ -79,13 +102,17 @@ std::string GameMediator::moveUnit(int unitID, int toX, int toY) {
 
     int fromX = unit->getX();
     int fromY = unit->getY();
-
     terrainMap.moveUnitWithTerrain(field, fromX, fromY, toX, toY);
 
-    std::ostringstream oss;
-    oss << "Moved unit ID " << unitID << " from (" << fromX << ", " << fromY
-        << ") to (" << toX << ", " << toY << ")";
-    return oss.str();
+    std::ostringstream unitMsg;
+    unitMsg << unit->getType() << " (ID=" << unitID << ") moved from (" << fromX << "," << fromY
+        << ") to (" << toX << "," << toY << ")";
+    writeLog("INFO", "UNIT:" + unit->getType(), unitMsg.str());
+
+    TerrainProxy cell = terrainMap.getTerrainAt(toX, toY, false);
+    writeLog("INFO", "ENV", "Entered terrain " + cell.getName() + " at (" + std::to_string(toX) + "," + std::to_string(toY) + ")");
+
+    return unitMsg.str();
 }
 
 std::string GameMediator::attack(int attackerID, int targetID) {
@@ -98,17 +125,46 @@ std::string GameMediator::attack(int attackerID, int targetID) {
         throw std::runtime_error("Error: target unit ID " + std::to_string(targetID) + " not found");
     }
 
+    writeLog("INFO", "UNIT:" + attacker->getType(),
+        attacker->getType() + " (ID=" + std::to_string(attackerID) + ") attacks " +
+        target->getType() + " (ID=" + std::to_string(targetID) + ")");
+
     int hpBefore = target->getHealth().getCurrent();
     attacker->attackTarget(*target);
     int hpAfter = target->getHealth().getCurrent();
+    int dealt = hpBefore - hpAfter;
 
-    std::ostringstream oss;
-    oss << "Unit ID " << attackerID << " (" << attacker->getType() << ") attacked Unit ID "
-        << targetID << " (" << target->getType() << ") | Target HP: " << hpBefore << " -> " << hpAfter;
+    std::ostringstream combatMsg;
+    combatMsg << "Damage " << dealt << ", " << target->getType() << " (ID=" << targetID
+        << ") health " << hpAfter << "/" << target->getHealth().getMax();
+    writeLog("INFO", "COMBAT", combatMsg.str());
 
     if (target->getHealth().isZero()) {
+        writeLog("ALERT", "COMBAT", "Unit " + target->getType() + " (ID=" + std::to_string(targetID) + ") destroyed!");
         field.removeUnitByID(targetID);
-        oss << " [DESTROYED & REMOVED]";
+    }
+
+    return combatMsg.str();
+}
+
+std::string GameMediator::damageUnit(int unitID, int rawDamage) {
+    Unit* target = findUnitByID(unitID);
+    if (target == nullptr) {
+        throw std::runtime_error("Error: unit ID " + std::to_string(unitID) + " not found");
+    }
+
+    int hpBefore = target->getHealth().getCurrent();
+    target->takeDamage(rawDamage);
+    int hpAfter = target->getHealth().getCurrent();
+
+    std::ostringstream oss;
+    oss << "Direct damage " << (hpBefore - hpAfter) << " to " << target->getType()
+        << " (ID=" << unitID << "), health " << hpAfter << "/" << target->getHealth().getMax();
+    writeLog("INFO", "COMBAT", oss.str());
+
+    if (target->getHealth().isZero()) {
+        writeLog("ALERT", "COMBAT", "Unit " + target->getType() + " (ID=" + std::to_string(unitID) + ") destroyed!");
+        field.removeUnitByID(unitID);
     }
     return oss.str();
 }
@@ -120,17 +176,28 @@ std::string GameMediator::collectResource(int unitID, int x, int y) {
     }
 
     NeutralObject* obj = terrainMap.getNeutralObjectAt(x, y);
-    if (obj == nullptr) {
-        throw std::runtime_error("Error: no neutral object at (" + std::to_string(x) + ", " + std::to_string(y) + ")");
+    if (obj != nullptr) {
+        obj->collect(*unit);
+        playerBase.addResources(50);
+
+        std::ostringstream envMsg;
+        envMsg << "Interacted with " << *obj;
+        writeLog("INFO", "ENV", envMsg.str());
+
+        std::ostringstream unitMsg;
+        unitMsg << unit->getType() << " (ID=" << unitID << ") gathered resources (+50), base resources: " << playerBase.getResources();
+        writeLog("INFO", "UNIT:" + unit->getType(), unitMsg.str());
+        return unitMsg.str();
     }
 
-    obj->collect(*unit);
-    playerBase.addResources(50);
+    TerrainProxy cell = terrainMap.getTerrainAt(x, y, false);
+    playerBase.addResources(15);
+    writeLog("INFO", "ENV", "Resource gathered from terrain " + cell.getName() + " at (" + std::to_string(x) + "," + std::to_string(y) + ")");
 
-    std::ostringstream oss;
-    oss << "Unit ID " << unitID << " interacted with " << obj->getName()
-        << " at (" << x << ", " << y << ") | Base resources: " << playerBase.getResources();
-    return oss.str();
+    std::ostringstream unitMsg;
+    unitMsg << unit->getType() << " (ID=" << unitID << ") gathers resource at " << cell.getName() << ", +15 resources";
+    writeLog("INFO", "UNIT:" + unit->getType(), unitMsg.str());
+    return unitMsg.str();
 }
 
 std::string GameMediator::heal(int healerID, int targetID) {
@@ -142,17 +209,15 @@ std::string GameMediator::heal(int healerID, int targetID) {
     if (target == nullptr) {
         throw std::runtime_error("Error: target unit ID " + std::to_string(targetID) + " not found");
     }
-    if (healer->getHealth().isZero() || target->getHealth().isZero()) {
-        throw std::runtime_error("Error: dead unit cannot heal or be healed");
-    }
 
     int hpBefore = target->getHealth().getCurrent();
     target->heal(25);
     int hpAfter = target->getHealth().getCurrent();
 
     std::ostringstream oss;
-    oss << "Unit ID " << healerID << " healed Unit ID " << targetID
-        << " | HP: " << hpBefore << " -> " << hpAfter << "/" << target->getHealth().getMax();
+    oss << healer->getType() << " (ID=" << healerID << ") healed " << target->getType()
+        << " (ID=" << targetID << ") HP: " << hpBefore << "->" << hpAfter;
+    writeLog("INFO", "UNIT:" + healer->getType(), oss.str());
     return oss.str();
 }
 
@@ -168,9 +233,9 @@ std::string GameMediator::buildBuilding(const std::string& buildingType, int x, 
     const Building& built = playerBase.buildBuilding(buildingType, x, y, buildCost);
 
     std::ostringstream oss;
-    oss << "Built " << built.getType() << " (Building ID: " << built.getID()
-        << ") at (" << x << ", " << y << ") for " << buildCost
-        << " resources | Remaining resources: " << playerBase.getResources();
+    oss << built.getType() << " (ID=" << built.getID() << ") construction completed at ("
+        << x << "," << y << ") | " << playerBase;
+    writeLog("INFO", "BASE", oss.str());
     return oss.str();
 }
 
@@ -179,8 +244,8 @@ std::string GameMediator::research(const std::string& techName) {
     playerBase.research(techName, researchCost);
 
     std::ostringstream oss;
-    oss << "Completed research '" << techName << "' for " << researchCost
-        << " resources | Remaining resources: " << playerBase.getResources();
+    oss << "Research '" << techName << "' completed | Remaining resources: " << playerBase.getResources();
+    writeLog("INFO", "BASE", oss.str());
     return oss.str();
 }
 
@@ -188,23 +253,19 @@ std::string GameMediator::distributeResources(const std::string& resourceType, i
     playerBase.distributeResources(resourceType, buildingId, amount);
 
     std::ostringstream oss;
-    oss << "Distributed " << amount << " of '" << resourceType << "' to Building ID "
-        << buildingId << " | Remaining base resources: " << playerBase.getResources();
+    oss << "Distributed " << amount << " of '" << resourceType << "' to Building ID=" << buildingId;
+    writeLog("INFO", "BASE", oss.str());
     return oss.str();
 }
 
 std::string GameMediator::produceUnit(const std::string& unitType, int buildingID) {
     const Building* building = playerBase.getBuildingByID(buildingID);
     if (building == nullptr) {
-        throw std::runtime_error("Error: building ID " + std::to_string(buildingID) + " not found");
+            throw std::runtime_error("Error: building ID " + std::to_string(buildingID) + " not found");
     }
-
-    // Ищем свободную соседнюю клетку вокруг здания для спавна юнита
     const int dx[] = { 1, -1, 0, 0, 1, -1, 1, -1 };
     const int dy[] = { 0, 0, 1, -1, 1, -1, -1, 1 };
-
-    int spawnX = -1;
-    int spawnY = -1;
+    int spawnX = -1, spawnY = -1;
     for (int i = 0; i < 8; ++i) {
         int nx = building->getX() + dx[i];
         int ny = building->getY() + dy[i];
@@ -215,34 +276,23 @@ std::string GameMediator::produceUnit(const std::string& unitType, int buildingI
             break;
         }
     }
-
     if (spawnX == -1) {
         throw std::runtime_error("Error: no free adjacent cell near building ID " + std::to_string(buildingID));
     }
-
-    const int productionCost = 50;
-    playerBase.spendResources(productionCost);
-
+    playerBase.spendResources(50);
     auto [factory, variant] = resolveUnitSpec(unitType);
     playerBase.createUnit(field, *factory, variant, spawnX, spawnY);
-
     const Unit* produced = field.getUnit(spawnX, spawnY);
     std::ostringstream oss;
-    oss << "Building ID " << buildingID << " (" << building->getType() << ") produced "
-        << (produced ? produced->getType() : unitType) << " (ID: " << (produced ? produced->getId() : -1)
-        << ") at (" << spawnX << ", " << spawnY << ") | Remaining resources: " << playerBase.getResources();
+    oss << "Building ID=" << buildingID << " produced " << (produced ? produced->getType() : unitType)
+        << " at (" << spawnX << "," << spawnY << ")";
+    writeLog("INFO", "BASE", oss.str());
     return oss.str();
 }
-
 std::string GameMediator::getStats(const std::string& category) const {
     std::ostringstream oss;
-
     if (category == "all" || category == "resources") {
-        oss << "--- Base & Resources ---\n"
-            << "Base HP: " << playerBase.getHealth().getCurrent() << "/" << playerBase.getHealth().getMax()
-            << " | Resources: " << playerBase.getResources()
-            << " | Active units: " << playerBase.getActiveUnitCount() << "/" << playerBase.getMaxUnits() << "\n";
-
+        oss << "--- Base & Resources ---\n" << playerBase << "\n";
         oss << "Completed researches (" << playerBase.getResearches().size() << "): ";
         if (playerBase.getResearches().empty()) {
             oss << "none";
@@ -254,7 +304,6 @@ std::string GameMediator::getStats(const std::string& category) const {
         }
         oss << "\n";
     }
-
     if (category == "all" || category == "units") {
         oss << "--- Units on Field (" << field.size() << ") ---\n";
         if (field.empty()) {
@@ -262,11 +311,7 @@ std::string GameMediator::getStats(const std::string& category) const {
         }
         else {
             for (const Unit& u : field) {
-                oss << "  [ID: " << u.getId() << "] " << u.getCategory() << " -> " << u.getType()
-                    << " | Pos: (" << u.getX() << ", " << u.getY() << ")"
-                    << " | HP: " << u.getHealth().getCurrent() << "/" << u.getHealth().getMax()
-                    << " | Armor: " << u.getArmor().getValue()
-                    << " | Atk: " << u.getAttack().getValue() << "\n";
+                oss << "  " << u << "\n";
             }
         }
     }

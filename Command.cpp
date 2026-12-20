@@ -101,6 +101,32 @@ std::string StatsCommand::execute(GameFacade& facade) {
 
 
 
+SetLoggerCommand::SetLoggerCommand(const std::string& type, const std::string& file)
+    : loggerType(type), filename(file) {
+}
+
+std::string SetLoggerCommand::execute(GameFacade& facade) {
+    return facade.setLogger(loggerType, filename);
+}
+
+SetFormatCommand::SetFormatCommand(const std::string& fmt)
+    : formatType(fmt) {
+}
+
+std::string SetFormatCommand::execute(GameFacade& facade) {
+    return facade.setFormat(formatType);
+}
+
+DamageUnitCommand::DamageUnitCommand(int id, int dmg)
+    : unitID(id), damage(dmg) {
+}
+
+std::string DamageUnitCommand::execute(GameFacade& facade) {
+    return facade.damageUnit(unitID, damage);
+}
+
+
+
 std::string HelpCommand::execute(GameFacade& /*facade*/) {
     return "Available commands:\n"
         "  create unit <type> at <x>,<y>\n"
