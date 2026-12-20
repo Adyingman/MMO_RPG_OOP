@@ -13,6 +13,7 @@ public:
     LoggingProxy();
 
     void log(const LogEvent& event) override;
+    void writeRaw(const std::string& formattedLine) override;
     void setLogger(std::unique_ptr<ILogger> newLogger);
     void setFormatter(std::shared_ptr<ILogFormatter> newFormatter) override;
 

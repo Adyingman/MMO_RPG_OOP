@@ -10,6 +10,7 @@ class ILogger {
 public:
     virtual ~ILogger() = default;
     virtual void log(const LogEvent& event) = 0;
+    virtual void writeRaw(const std::string& formattedLine) = 0;
     virtual void setFormatter(std::shared_ptr<ILogFormatter> formatter) = 0;
 };
 
@@ -18,6 +19,7 @@ public:
 class NullLogger : public ILogger {
 public:
     void log(const LogEvent& event) override;
+    void writeRaw(const std::string& formattedLine) override;
     void setFormatter(std::shared_ptr<ILogFormatter> formatter) override;
 };
 
@@ -29,6 +31,7 @@ private:
 public:
     explicit ConsoleLogger(std::shared_ptr<ILogFormatter> formatter = std::make_shared<TextFormatter>());
     void log(const LogEvent& event) override;
+    void writeRaw(const std::string& formattedLine) override;
     void setFormatter(std::shared_ptr<ILogFormatter> formatter) override;
 };
 
@@ -49,7 +52,7 @@ public:
     FileLogger& operator=(const FileLogger&) = delete;
 
     void log(const LogEvent& event) override;
+    void writeRaw(const std::string& formattedLine) override;
     void setFormatter(std::shared_ptr<ILogFormatter> formatter) override;
     const std::string& getFilename() const;
 };
-

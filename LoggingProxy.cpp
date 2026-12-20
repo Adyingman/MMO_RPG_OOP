@@ -9,8 +9,9 @@ LoggingProxy::LoggingProxy()
 }
 
 void LoggingProxy::log(const LogEvent& event) {
-    if (currentLogger_) {
-        currentLogger_->log(event);
+    if (currentLogger_ && formatter_) {
+        std::string formatted = formatter_->format(event);
+        currentLogger_->writeRaw(formatted);
     }
 }
 

@@ -6,7 +6,9 @@ void NullLogger::log(const LogEvent& /*event*/) {
     // Ничего не делает
 }
 
-
+void NullLogger::writeRaw(const std::string& /*formattedLine*/) {
+    // Ничего не делает
+}
 
 void NullLogger::setFormatter(std::shared_ptr<ILogFormatter> /*formatter*/) {
     // Ничего не делает
@@ -22,7 +24,11 @@ ConsoleLogger::ConsoleLogger(std::shared_ptr<ILogFormatter> formatter)
 }
 
 void ConsoleLogger::log(const LogEvent& event) {
-    std::cout << formatter_->format(event) << "\n";
+    writeRaw(formatter_->format(event));
+}
+
+void ConsoleLogger::writeRaw(const std::string& formattedLine) {
+    std::cout << formattedLine << "\n";
 }
 
 void ConsoleLogger::setFormatter(std::shared_ptr<ILogFormatter> formatter) {
@@ -57,10 +63,14 @@ FileLogger::~FileLogger() {
 }
 
 void FileLogger::log(const LogEvent& event) {
+    writeRaw(formatter_->format(event));
+}
+
+void FileLogger::writeRaw(const std::string& formattedLine) {
     if (!fileStream_.is_open()) {
         throw std::runtime_error("Error: log file is not open");
     }
-    fileStream_ << formatter_->format(event) << "\n";
+    fileStream_ << formattedLine << "\n";
     fileStream_.flush();
     if (fileStream_.fail()) {
         throw std::runtime_error("Error: failed while writing to log file '" + filename_ + "'");

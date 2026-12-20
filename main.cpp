@@ -97,6 +97,25 @@ int main() {
 
 
 
+    std::cout << "=== Escaping & File->Console->File RAII Check ===\n";
+    LogEvent specialEvent("INFO", "USER;\"Admin\"\\Root", "Line1\nLine2;\"quoted\"\\end");
+    auto jsonFmt = createFormatter("json");
+    auto csvFmt = createFormatter("csv");
+    auto textFmt = createFormatter("text");
+    std::cout << "  TEXT: " << textFmt->format(specialEvent) << "\n";
+    std::cout << "  JSON: " << jsonFmt->format(specialEvent) << "\n";
+    std::cout << "  CSV : " << csvFmt->format(specialEvent) << "\n";
+
+    std::remove("second_log.txt");
+    runCommand(facade, "set_logger file second_log.txt");
+    runCommand(facade, "set_format csv");
+    runCommand(facade, "stats resources");
+    runCommand(facade, "set_logger console"); // second_log.txt закрыт деструктором FileLogger
+    runCommand(facade, "set_logger file game_log.json"); // открыт другой файл
+    runCommand(facade, "set_logger console"); // game_log.json закрыт
+    std::cout << "\n";
+
+
 
     std::cout << "=== Interactive Mode Started (type 'help' for commands, 'exit' to quit) ===\n";
     std::string userInput;
