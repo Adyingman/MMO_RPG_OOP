@@ -127,6 +127,24 @@ std::string DamageUnitCommand::execute(GameFacade& facade) {
 
 
 
+SaveCommand::SaveCommand(const std::string& file)
+    : filename(file) {
+}
+
+std::string SaveCommand::execute(GameFacade& facade) {
+    return facade.saveGame(filename);
+}
+
+LoadCommand::LoadCommand(const std::string& file)
+    : filename(file) {
+}
+
+std::string LoadCommand::execute(GameFacade& facade) {
+    return facade.loadGame(filename);
+}
+
+
+
 std::string HelpCommand::execute(GameFacade& /*facade*/) {
     return "Available commands:\n"
         "  create unit <type> at <x>,<y>\n"

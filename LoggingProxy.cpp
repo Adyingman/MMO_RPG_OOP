@@ -15,6 +15,12 @@ void LoggingProxy::log(const LogEvent& event) {
     }
 }
 
+void LoggingProxy::writeRaw(const std::string& formattedLine) {
+    if (currentLogger_) {
+        currentLogger_->writeRaw(formattedLine);
+    }
+}
+
 void LoggingProxy::setLogger(std::unique_ptr<ILogger> newLogger) {
     if (!newLogger) {
         throw std::invalid_argument("Error: new logger cannot be null");

@@ -136,6 +136,26 @@ public:
     std::string execute(GameFacade& facade) override;
 };
 
+
+
+class SaveCommand : public ICommand {
+private:
+    std::string filename;
+public:
+    explicit SaveCommand(const std::string& file);
+    std::string execute(GameFacade& facade) override;
+};
+
+class LoadCommand : public ICommand {
+private:
+    std::string filename;
+public:
+    explicit LoadCommand(const std::string& file);
+    std::string execute(GameFacade& facade) override;
+};
+
+
+
 class HelpCommand : public ICommand {
 public:
     std::string execute(GameFacade& facade) override;
