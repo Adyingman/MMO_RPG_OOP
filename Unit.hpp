@@ -37,6 +37,8 @@ public:
 	void takeDamage(int rawDamage);
 	void heal(int amount);
 	void attackTarget(Unit& target);
+
+	void restoreState(int savedID, int currentHp, int xPos, int yPos);
 };
 
 

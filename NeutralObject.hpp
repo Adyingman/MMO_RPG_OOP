@@ -101,6 +101,8 @@ public:
     std::string getName() const override;
     void interact(Unit& unit) override;
     bool isCollected() const;
+
+    void setCollected(bool state) { collected = state; }
 };
 
 class Trap : public NeutralObject {

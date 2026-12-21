@@ -63,6 +63,19 @@ void Unit::attackTarget(Unit& target) {
 
 
 
+void Unit::restoreState(int savedID, int currentHp, int xPos, int yPos) {
+    id = savedID;
+    if (savedID >= nextID) {
+        nextID = savedID + 1;
+    }
+    x = xPos;
+    y = yPos;
+    health.decrease(health.getMax()); // Сбрасываем в 0
+    health.increase(currentHp);       // Восстанавливаем точное значение HP
+}
+
+
+
 std::string Infantry::getCategory() const {
     return "Infantry";
 }

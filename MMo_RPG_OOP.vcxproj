@@ -143,9 +143,13 @@
     <ClCompile Include="Base.cpp" />
     <ClCompile Include="Building.cpp" />
     <ClCompile Include="Command.cpp" />
+    <ClCompile Include="FileValidator.cpp" />
+    <ClCompile Include="GameEngine.cpp" />
     <ClCompile Include="GameFacade.cpp" />
     <ClCompile Include="GameField.cpp" />
     <ClCompile Include="GameMediator.cpp" />
+    <ClCompile Include="GameMemento.cpp" />
+    <ClCompile Include="GamePersistence.cpp" />
     <ClCompile Include="Handler.cpp" />
     <ClCompile Include="LogEvent.cpp" />
     <ClCompile Include="LogFormatter.cpp" />
@@ -162,9 +166,13 @@
     <ClInclude Include="Base.hpp" />
     <ClInclude Include="Building.hpp" />
     <ClInclude Include="Command.hpp" />
+    <ClInclude Include="FileValidator.hpp" />
+    <ClInclude Include="GameEngine.hpp" />
     <ClInclude Include="GameFacade.hpp" />
     <ClInclude Include="GameField.hpp" />
     <ClInclude Include="GameMediator.hpp" />
+    <ClInclude Include="GameMemento.hpp" />
+    <ClInclude Include="GamePersistence.hpp" />
     <ClInclude Include="Handler.hpp" />
     <ClInclude Include="LogEvent.hpp" />
     <ClInclude Include="LogFormatter.hpp" />

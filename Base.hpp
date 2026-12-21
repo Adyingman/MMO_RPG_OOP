@@ -57,6 +57,13 @@ public:
     const std::set<std::string>& getResearches() const;
 
     void distributeResources(const std::string& resourceType, int buildingID, int amount);
+
+    const std::vector<int>& getOwnedUnitIDs() const;
+    void restoreState(int posX, int posY, int currentHp, int res,
+        const std::vector<int>& unitIDs,
+        const std::vector<Building>& restoredBuildings,
+        const std::set<std::string>& restoredResearches);
+
 };
 
 

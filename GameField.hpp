@@ -40,6 +40,8 @@ public:
     bool empty() const;
     void clear();
 
+    void clearAll();
+
     class Iterator {
     private:
         std::vector<std::unique_ptr<Unit>>::iterator it;

@@ -153,6 +153,10 @@ void GameField::clear() {
     units.clear();
 }
 
+void GameField::clearAll() {
+    units.clear();
+}
+
 
 
 GameField::Iterator::Iterator(std::vector<std::unique_ptr<Unit>>::iterator iter)

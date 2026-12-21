@@ -193,6 +193,25 @@ void Base::distributeResources(const std::string& resourceType, int buildingID, 
     spendResources(amount);
 }
 
+const std::vector<int>& Base::getOwnedUnitIDs() const {
+    return ownedUnitIds;
+}
+
+void Base::restoreState(int posX, int posY, int currentHp, int res,
+    const std::vector<int>& unitIDs,
+    const std::vector<Building>& restoredBuildings,
+    const std::set<std::string>& restoredResearches) {
+    x = posX;
+    y = posY;
+    health.decrease(health.getMax());
+    health.increase(currentHp);
+    resources = res;
+    ownedUnitIds = unitIDs;
+    buildings = restoredBuildings;
+    completedResearches = restoredResearches;
+}
+
+
 
 
 std::ostream& operator<<(std::ostream& os, const Base& base) {
