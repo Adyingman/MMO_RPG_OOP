@@ -126,3 +126,39 @@ g++ -std=c++17 -Wall -Wextra -pedantic Attributes.cpp Unit.cpp UnitFactory.cpp G
 g++ -std=c++17 -Wall -Wextra -pedantic Attributes.cpp Unit.cpp UnitFactory.cpp GameField.cpp Terrain.cpp NeutralObject.cpp Building.cpp Base.cpp LogEvent.cpp LogFormatter.cpp Logger.cpp LoggingProxy.cpp GameMediator.cpp GameFacade.cpp Command.cpp Handler.cpp main.cpp -o mmo_rpg
 ./mmo_rpg
 ```
+
+# MMO RPG — Работа №5: Сериализация состояния программы (C++17)
+
+Репозиторий: https://github.com
+
+## Архитектура и преемственность модулей (Работы №1–5)
+* `Attributes.hpp / .cpp` (Лаба 1) — классы атрибутов (`Health`, `Armor`, `Attack`) с инкапсуляцией и проверкой инвариантов.
+* `Unit.hpp / .cpp` (Лаба 1–5) — абстрактный `Unit` (`IObservable`), 3 категории, 6 видов юнитов, боевое взаимодействие, `operator<<` и восстановление состояния (`restoreState`).
+* `UnitFactory.hpp / .cpp` (Лаба 1) — порождающий паттерн **Factory Method**.
+* `GameField.hpp / .cpp` (Лаба 1–5) — игровое поле с единым источником истины, глубоким копированием и собственным итератором.
+* `Observer.hpp` (Лаба 2) — паттерн **Observer** для уведомления базы о событиях юнитов.
+* `Terrain.hpp / .cpp` (Лаба 2) — ландшафт (`Plain`, `Forest`, `Swamp`), `TerrainMap` и паттерн **Proxy** (`TerrainProxy`).
+* `NeutralObject.hpp / .cpp` (Лаба 2–5) — нейтральные объекты (`TreasureChest`, `Trap`, `Altar`, `EnergySource`), паттерн **Strategy**, перегруженные операторы и `operator<<`.
+* `Building.hpp / .cpp` и `Base.hpp / .cpp` (Лаба 2–5) — база (`IObserver`), модель зданий (`Building`), единый учёт ресурсов, исследований и восстановление состояния.
+* `GameMediator.hpp / .cpp` и `GameFacade.hpp / .cpp` (Лаба 3–5) — паттерны **Mediator** и **Facade**, единая точка входа для всех операций, включая `saveGame` и `loadGame`.
+* `Command.hpp / .cpp` и `Handler.hpp / .cpp` (Лаба 3–5) — паттерны **Command** и **Chain of Responsibility**, включая команды `save <filename>` и `load <filename>`.
+* `LogEvent.hpp / .cpp`, `LogFormatter.hpp / .cpp`, `Logger.hpp / .cpp`, `LoggingProxy.hpp / .cpp` (Лаба 4) — подсистема логирования (RAII, `Adapter`, `Proxy`, `USER`, `UNIT`, `BASE`, `COMBAT`, `ENV`, `SAVE`, `LOAD`).
+* `GameMemento.hpp / .cpp` (Лаба 5) — DTO-структуры 5 категорий состояния (`UnitData`, `BaseData`, `MapData`, `NeutralObjectData`, `GameProgressData`), снимок `GameMemento` и детерминированный расчёт контрольной суммы **CRC32**.
+* `GameEngine.hpp / .cpp` (Лаба 5) — класс `Originator` с методами `createMemento()` и атомарным восстановлением `restore(const GameMemento&)`.
+* `FileValidator.hpp / .cpp` (Лаба 5) — предварительная проверка сигнатуры `GAME_SAVE_V1`, версии формата и контрольной суммы `CRC32` до изменения игрового состояния.
+* `GamePersistence.hpp / .cpp` (Лаба 5) — классы `GameSaver` и `GameLoader` с RAII (`std::ofstream`/`std::ifstream`) и ручной JSON-сериализацией.
+* `main.cpp` — автоматическая демонстрация сценариев №1–4 Лабы 5 и интерактивный консольный цикл.
+
+## Формат файла сохранения и гарантии атомарности
+1. **Структура файла:**
+   * Строка 1: сигнатура `GAME_SAVE_V1`
+   * Строка 2: версия формата `VERSION 1`
+   * Строка 3: контрольная сумма `CRC32 <uint32>` (алгоритм IEEE 802.3 / ISO 3309 по байтам JSON-тела в кодировке UTF-8)
+   * Строки 4..N: сериализованный JSON-объект со всеми 5 категориями состояния.
+2. **Атомарность загрузки и RAII:** Все файловые потоки управляются через локальные объекты `std::ifstream` / `std::ofstream` (гарантированное закрытие при выходе из области видимости или исключении). Перед заменой рабочего состояния `GameLoader` полностью проверяет сигнатуру, версию, CRC32 и синтаксис JSON, а `GameEngine::restore` подготавливает все объекты во временных структурах; при любой ошибке выбрасывается `std::runtime_error`, а текущее состояние игры остаётся нетронутым.
+
+## Сборка и запуск из командной строки
+```bash
+g++ -std=c++17 -Wall -Wextra -pedantic Attributes.cpp Unit.cpp UnitFactory.cpp GameField.cpp Terrain.cpp NeutralObject.cpp Building.cpp Base.cpp LogEvent.cpp LogFormatter.cpp Logger.cpp LoggingProxy.cpp GameMemento.cpp GameEngine.cpp FileValidator.cpp GamePersistence.cpp GameMediator.cpp GameFacade.cpp Command.cpp Handler.cpp main.cpp -o mmo_rpg
+./mmo_rpg
+```

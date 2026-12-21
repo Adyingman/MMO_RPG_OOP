@@ -2,6 +2,8 @@
 
 #include "GameMediator.hpp"
 #include "LoggingProxy.hpp"
+#include "GameEngine.hpp"
+#include "GamePersistence.hpp"
 #include <string>
 #include <memory>
 
@@ -12,6 +14,8 @@ private:
     std::shared_ptr<LoggingProxy> logger_;
     GameMediator mediator_;
     std::unique_ptr<Handler> chainHead_;
+
+    GameEngine engine_;
 
 public:
     GameFacade(GameField& field, TerrainMap& terrainMap, Base& base);
@@ -34,4 +38,7 @@ public:
     std::string distributeResources(const std::string& resourceType, int buildingID, int amount);
     std::string produceUnit(const std::string& unitType, int buildingID);
     std::string getStats(const std::string& category = "all") const;
+
+    std::string saveGame(const std::string& filename);
+    std::string loadGame(const std::string& filename);
 };

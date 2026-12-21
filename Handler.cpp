@@ -286,6 +286,30 @@ std::unique_ptr<ICommand> DamageHandler::handle(std::string& cmd) {
 
 
 
+std::unique_ptr<ICommand> SaveHandler::handle(std::string& cmd) {
+    auto tokens = tokenize(cmd);
+    if (!tokens.empty() && tokens[0] == "save") {
+        if (tokens.size() != 2) {
+            throw std::invalid_argument("Syntax error. Expected: save <filename>");
+        }
+        return std::make_unique<SaveCommand>(tokens[1]);
+    }
+    return Handler::handle(cmd);
+}
+
+std::unique_ptr<ICommand> LoadHandler::handle(std::string& cmd) {
+    auto tokens = tokenize(cmd);
+    if (!tokens.empty() && tokens[0] == "load") {
+        if (tokens.size() != 2) {
+            throw std::invalid_argument("Syntax error. Expected: load <filename>");
+        }
+        return std::make_unique<LoadCommand>(tokens[1]);
+    }
+    return Handler::handle(cmd);
+}
+
+
+
 std::unique_ptr<ICommand> HelpHandler::handle(std::string& cmd) {
     auto tokens = tokenize(cmd);
     if (!tokens.empty() && tokens[0] == "help") {
