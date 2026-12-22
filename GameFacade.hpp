@@ -41,4 +41,6 @@ public:
 
     std::string saveGame(const std::string& filename);
     std::string loadGame(const std::string& filename);
+
+    std::shared_ptr<LoggingProxy> getLogger() const;
 };

@@ -4,10 +4,10 @@
 #include "Base.hpp"
 #include "GameFacade.hpp"
 #include "Handler.hpp"
+#include "Game.hpp"
+#include "GameRulesImpl.hpp"
 #include <iostream>
-#include <fstream>
 #include <string>
-#include <vector>
 #include <memory>
 
 std::unique_ptr<Handler> buildCommandChain() {
@@ -28,104 +28,89 @@ std::unique_ptr<Handler> buildCommandChain() {
     tail = tail->setNext(std::make_unique<DistributeHandler>());
     tail = tail->setNext(std::make_unique<ProduceHandler>());
     tail = tail->setNext(std::make_unique<StatsHandler>());
+    tail = tail->setNext(std::make_unique<SessionControlHandler>());
     tail = tail->setNext(std::make_unique<HelpHandler>());
 
     return head;
 }
 
-void runCommand(GameFacade& facade, const std::string& rawCmd) {
-    std::string cmd = rawCmd;
-    std::cout << "> " << cmd << "\n";
+template <typename GameT>
+void runTurnCmd(GameT& game, const std::string& cmd) {
+    std::cout << "[P" << game.getCurrentPlayer() << " | " << game.getCurrentStateName() << "] > " << cmd << "\n";
     try {
-        std::string res = facade.processInput(cmd);
-        std::cout << res << "\n\n";
+        std::cout << game.executeCommand(cmd) << "\n\n";
     }
     catch (const std::exception& e) {
-        std::cout << "[Rejected] " << e.what() << "\n\n";
+        std::cout << "[Error] " << e.what() << "\n\n";
     }
 }
 
 int main() {
-    std::remove("game1.sav");
-    std::remove("mid.sav");
-
-    GameField field(12, 12, 10);
+    GameField field(12, 12, 12);
     TerrainMap terrainMap(12, 12);
-    Base playerBase(0, 0, 500, 20, 500, 8);
-
-    terrainMap.setTerrainAt(4, 4, std::make_shared<Forest>());
-    terrainMap.setTerrainAt(6, 6, std::make_shared<Swamp>());
-    terrainMap.setNeutralObjectAt(1, 1, std::make_shared<TreasureChest>(1, 1, 150));
-
+    Base playerBase(0, 0, 300, 10, 500, 8);
     GameFacade facade(field, terrainMap, playerBase);
     facade.setHandlerChain(buildCommandChain());
 
     std::cout << "====================================================================\n";
-    std::cout << "  MMO RPG (Lab 5): State Serialization, Memento, RAII & CRC32\n";
+    std::cout << "  MMO RPG (Lab 6): Templates, State Pattern & Singleton\n";
     std::cout << "====================================================================\n\n";
 
 
 
-    std::cout << "=== SCENARIO 1: Save Initial Game State ===\n";
-    runCommand(facade, "create unit infantry at 5,5");
-    runCommand(facade, "move unit 1 to 10,10");
-    runCommand(facade, "build barracks at 3,3");
-    runCommand(facade, "research attack_upgrade");
-    runCommand(facade, "save game1.sav");
+    std::cout << "=== SCENARIO 1: Capture Territory (1 Player) & Singleton Check ===\n";
+    auto& game1P = Game<CaptureTerritoryRules, 1>::getInstance(
+        CaptureTerritoryRules(3), field, terrainMap, playerBase, facade, facade.getLogger()
+    );
+    auto& sameGame1P = Game<CaptureTerritoryRules, 1>::getInstance(
+        CaptureTerritoryRules(3), field, terrainMap, playerBase, facade, facade.getLogger()
+    );
+    std::cout << "Singleton address check (&game1P == &sameGame1P): "
+        << (&game1P == &sameGame1P ? "TRUE" : "FALSE") << "\n\n";
+
+    game1P.start();
+
+    runTurnCmd(game1P, "move unit 1 to 3,3");
+    runTurnCmd(game1P, "move unit 2 to 6,6");
+
+    runTurnCmd(game1P, "move unit 1 to 9,9");
+    runTurnCmd(game1P, "next_turn");
+    runTurnCmd(game1P, "move unit 1 to 1,1"); // Ввод в GameOverState игнорируется
 
 
 
-    std::cout << "=== SCENARIO 2: Modify State & Restore from game1.sav ===\n";
-    runCommand(facade, "move unit 1 to 1,1");
-    runCommand(facade, "collect unit 1 from 1,1");
-    runCommand(facade, "damage unit 1 50");
-    runCommand(facade, "stats units");
+    std::cout << "=== SCENARIO 2: Capture Territory (2 Players Specialization) ===\n";
+    Base base2P(0, 0, 300, 10, 500, 8);
+    auto& game2P = Game<CaptureTerritoryRules, 2>::getInstance(
+        CaptureTerritoryRules(3), field, terrainMap, base2P, facade, facade.getLogger()
+    );
+    game2P.start();
 
-    // Загружаем game1.sav — юнит ID 1 должен вернуться на (10,10) с полным здоровьем 120/120
-    runCommand(facade, "load game1.sav");
-    runCommand(facade, "stats");
+    runTurnCmd(game2P, "move unit 3 to 3,3");
+    runTurnCmd(game2P, "next_turn"); // Переход хода к Игроку 2
+
+    runTurnCmd(game2P, "move unit 5 to 9,9");
+    runTurnCmd(game2P, "next_turn"); // Конец хода Игрока 2 -> возврат хода Игроку 1, раунд 2
+
+    std::cout << "2P Scores -> Player 1: " << game2P.getPlayerScore(1)
+        << " | Player 2: " << game2P.getPlayerScore(2) << "\n\n";
 
 
 
-    std::cout << "=== SCENARIO 3: Corrupted Save File Validation (CRC32) ===\n";
-    {
-        std::fstream corruptStream("game1.sav", std::ios::in | std::ios::out | std::ios::binary);
-        if (corruptStream.is_open()) {
-            corruptStream.seekp(-5, std::ios::end);
-            corruptStream.put('X');
-        }
+    std::cout << "=== SCENARIO 3 & 4: Survival Mode Waves & Defeat -> GameOverState ===\n";
+    Base fragileBase(0, 0, 120, 5, 300, 8); // Ограниченное здоровье базы = 120
+    auto& survivalGame = Game<SurvivalRules, 1>::getInstance(
+        SurvivalRules(15), field, terrainMap, fragileBase, facade, facade.getLogger()
+    );
+    survivalGame.start();
+
+    while (!survivalGame.getState().isFinished) {
+        runTurnCmd(survivalGame, "next_turn");
     }
-    // Попытка загрузки должна быть отклонена, а текущее состояние (юнит на 10,10) — сохранено
-    runCommand(facade, "load game1.sav");
-    runCommand(facade, "stats units");
-
-
-
-    std::cout << "=== SCENARIO 4: Mid-Combat Quick Save & Reload (mid.sav) ===\n";
-    runCommand(facade, "create unit archer at 9,10");
-    runCommand(facade, "save mid.sav");
-
-    // Уничтожаем юнита ID 1 в бою
-    runCommand(facade, "damage unit 1 300");
-    runCommand(facade, "stats units");
-
-    // Восстанавливаем снимок mid.sav без перезапуска программы — юнит ID 1 снова жив
-    runCommand(facade, "load mid.sav");
-    runCommand(facade, "stats units");
-
-    // Интерактивный режим
-    std::cout << "=== Interactive Mode (type 'save <file>', 'load <file>', 'help' or 'exit') ===\n";
-    std::string userInput;
-    while (true) {
-        std::cout << "cmd> ";
-        if (!std::getline(std::cin, userInput) || userInput == "exit" || userInput == "quit") {
-            break;
-        }
-        if (!userInput.empty()) {
-            runCommand(facade, userInput);
-        }
-    }
+    runTurnCmd(survivalGame, "create unit infantry at 2,2"); // Проверка игнорирования ввода после поражения
 
     playerBase.detachFromField(field);
+    base2P.detachFromField(field);
+    fragileBase.detachFromField(field);
     return 0;
 }

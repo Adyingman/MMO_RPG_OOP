@@ -150,6 +150,7 @@
     <ClCompile Include="GameMediator.cpp" />
     <ClCompile Include="GameMemento.cpp" />
     <ClCompile Include="GamePersistence.cpp" />
+    <ClCompile Include="GameRulesImpl.cpp" />
     <ClCompile Include="Handler.cpp" />
     <ClCompile Include="LogEvent.cpp" />
     <ClCompile Include="LogFormatter.cpp" />
@@ -158,6 +159,7 @@
     <ClCompile Include="main.cpp" />
     <ClCompile Include="NeutralObject.cpp" />
     <ClCompile Include="Terrain.cpp" />
+    <ClCompile Include="TurnState.cpp" />
     <ClCompile Include="Unit.cpp" />
     <ClCompile Include="UnitFactory.cpp" />
   </ItemGroup>
@@ -167,13 +169,17 @@
     <ClInclude Include="Building.hpp" />
     <ClInclude Include="Command.hpp" />
     <ClInclude Include="FileValidator.hpp" />
+    <ClInclude Include="Game.hpp" />
     <ClInclude Include="GameEngine.hpp" />
     <ClInclude Include="GameFacade.hpp" />
     <ClInclude Include="GameField.hpp" />
     <ClInclude Include="GameMediator.hpp" />
     <ClInclude Include="GameMemento.hpp" />
     <ClInclude Include="GamePersistence.hpp" />
+    <ClInclude Include="GameRulesImpl.hpp" />
+    <ClInclude Include="GameSessionState.hpp" />
     <ClInclude Include="Handler.hpp" />
+    <ClInclude Include="IGameRules.hpp" />
     <ClInclude Include="LogEvent.hpp" />
     <ClInclude Include="LogFormatter.hpp" />
     <ClInclude Include="Logger.hpp" />
@@ -181,6 +187,7 @@
     <ClInclude Include="NeutralObject.hpp" />
     <ClInclude Include="Observer.hpp" />
     <ClInclude Include="Terrain.hpp" />
+    <ClInclude Include="TurnState.hpp" />
     <ClInclude Include="Unit.hpp" />
     <ClInclude Include="UnitFactory.hpp" />
   </ItemGroup>

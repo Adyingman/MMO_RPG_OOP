@@ -156,6 +156,16 @@ public:
 
 
 
+class SessionControlCommand : public ICommand {
+private:
+    std::string action;
+public:
+    explicit SessionControlCommand(const std::string& act);
+    std::string execute(GameFacade& facade) override;
+};
+
+
+
 class HelpCommand : public ICommand {
 public:
     std::string execute(GameFacade& facade) override;
