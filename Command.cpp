@@ -145,6 +145,16 @@ std::string LoadCommand::execute(GameFacade& facade) {
 
 
 
+SessionControlCommand::SessionControlCommand(const std::string& act)
+    : action(act) {
+}
+
+std::string SessionControlCommand::execute(GameFacade& /*facade*/) {
+    return "Session control signal: " + action;
+}
+
+
+
 std::string HelpCommand::execute(GameFacade& /*facade*/) {
     return "Available commands:\n"
         "  create unit <type> at <x>,<y>\n"

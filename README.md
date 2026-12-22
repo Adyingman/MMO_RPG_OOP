@@ -162,3 +162,37 @@ g++ -std=c++17 -Wall -Wextra -pedantic Attributes.cpp Unit.cpp UnitFactory.cpp G
 g++ -std=c++17 -Wall -Wextra -pedantic Attributes.cpp Unit.cpp UnitFactory.cpp GameField.cpp Terrain.cpp NeutralObject.cpp Building.cpp Base.cpp LogEvent.cpp LogFormatter.cpp Logger.cpp LoggingProxy.cpp GameMemento.cpp GameEngine.cpp FileValidator.cpp GamePersistence.cpp GameMediator.cpp GameFacade.cpp Command.cpp Handler.cpp main.cpp -o mmo_rpg
 ./mmo_rpg
 ```
+
+# MMO RPG — Работа №6: Шаблонные классы, паттерны «Состояние» и «Синглтон» (C++17)
+
+Репозиторий: https://github.com/Adyingman/MMO_RPG_OOP
+
+## Архитектура сквозного проекта (Работы №1–6)
+* `Attributes.hpp / .cpp` (Лаба 1) — классы атрибутов (`Health`, `Armor`, `Attack`) с инкапсуляцией и проверкой инвариантов.
+* `Unit.hpp / .cpp` (Лаба 1–5) — абстрактный `Unit` (`IObservable`), 3 категории, 6 видов юнитов, боевое взаимодействие, `operator<<` и восстановление состояния (`restoreState`).
+* `UnitFactory.hpp / .cpp` (Лаба 1) — порождающий паттерн **Factory Method**.
+* `GameField.hpp / .cpp` (Лаба 1–5) — игровое поле с единым источником истины, глубоким копированием и собственным итератором.
+* `Observer.hpp` (Лаба 2) — паттерн **Observer** для уведомления базы о событиях юнитов.
+* `Terrain.hpp / .cpp` (Лаба 2) — ландшафт (`Plain`, `Forest`, `Swamp`), `TerrainMap` и паттерн **Proxy** (`TerrainProxy`).
+* `NeutralObject.hpp / .cpp` (Лаба 2–5) — нейтральные объекты (`TreasureChest`, `Trap`, `Altar`, `EnergySource`), паттерн **Strategy**, перегруженные операторы и `operator<<`.
+* `Building.hpp / .cpp` и `Base.hpp / .cpp` (Лаба 2–5) — база (`IObserver`), модель зданий (`Building`), единый учёт ресурсов, исследований и восстановление состояния.
+* `GameMediator.hpp / .cpp` и `GameFacade.hpp / .cpp` (Лаба 3–6) — паттерны **Mediator** и **Facade**, единая точка входа для всех операций.
+* `Command.hpp / .cpp` и `Handler.hpp / .cpp` (Лаба 3–6) — паттерны **Command** и **Chain of Responsibility**, включая команды `start_game`, `next_turn`, `end_game`.
+* `LogEvent.hpp / .cpp`, `LogFormatter.hpp / .cpp`, `Logger.hpp / .cpp`, `LoggingProxy.hpp / .cpp` (Лаба 4) — подсистема логирования (RAII, `Adapter`, `Proxy`).
+* `GameMemento.hpp / .cpp`, `GameEngine.hpp / .cpp`, `FileValidator.hpp / .cpp`, `GamePersistence.hpp / .cpp` (Лаба 5) — сериализация снимка (`Memento`), RAII для файлов и детерминированная контрольная сумма **CRC32**.
+* `GameSessionState.hpp` (Лаба 6) — контекст игровой сессии, объединяющий подсистемы Лаб 1–5 с очками игроков, контрольными точками и счётчиком волн.
+* `IGameRules.hpp`, `GameRulesImpl.hpp / .cpp` (Лаба 6) — интерфейс правил `IGameRules` и два игровых режима: `CaptureTerritoryRules` (захват 3–5 контрольных точек) и `SurvivalRules` (выживание против 15 усиливающихся волн врагов с боссом).
+* `TurnState.hpp / .cpp` (Лаба 6) — паттерн **Состояние (State)**: абстрактный `ITurnState` и реализации `TurnStartState`, `WaitingForActionState`, `TurnEndState`, `GameOverState`.
+* `Game.hpp` (Лаба 6) — шаблонный класс `Game<Rules, Players>` с частичной специализацией `Game<Rules, 2>` для соревновательного режима 2 игроков и потокобезопасным **Синглтоном (Singleton)**.
+* `main.cpp` — демонстрация сценариев №1–4 Лабы 6 (режимы 1 и 2 игроков, выживание, переходы состояний и проверка единственности экземпляра синглтона).
+
+## Ключевые архитектурные решения Лабы 6
+1. **Параметризация и частичная специализация (`Game<Rules, Players>`):** Первичный шаблон реализует одиночный режим (`Players = 1`), а частичная специализация `Game<Rules, 2>` добавляет поочерёдную смену активного игрока (`1 -> 2 -> 1`), подсчёт раундов по завершении хода второго участника и раздельный учёт очков (`scores[0]`, `scores[1]`).
+2. **Паттерн «Синглтон» и политика повторной конфигурации:** Экземпляр `Game<Rules, Players>::getInstance(...)` создаётся через потокобезопасную локальную `static`-переменную (синглтон Майерса) с удалёнными операциями копирования и перемещения (`= delete`). Повторный вызов `getInstance` возвращает ту же игровую сессию, явно обновляя её правила через `reconfigure(...)`.
+3. **Паттерн «Состояние» (`ITurnState`):** Управление этапами хода инкапсулировано в состояниях `TurnStartState` -> `WaitingForActionState` -> `TurnEndState` -> `GameOverState`. Переходы выполняются через `Game::changeState(...)` с вызовом `exit()` у прежнего состояния, `enter()` у нового и записью перехода в `LoggingProxy`.
+
+## Сборка и запуск из командной строки
+```bash
+g++ -std=c++17 -Wall -Wextra -pedantic Attributes.cpp Unit.cpp UnitFactory.cpp GameField.cpp Terrain.cpp NeutralObject.cpp Building.cpp Base.cpp LogEvent.cpp LogFormatter.cpp Logger.cpp LoggingProxy.cpp GameMemento.cpp GameEngine.cpp FileValidator.cpp GamePersistence.cpp GameMediator.cpp GameFacade.cpp Command.cpp Handler.cpp GameRulesImpl.cpp TurnState.cpp main.cpp -o mmo_rpg
+./mmo_rpg
+```

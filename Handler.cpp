@@ -310,6 +310,20 @@ std::unique_ptr<ICommand> LoadHandler::handle(std::string& cmd) {
 
 
 
+std::unique_ptr<ICommand> SessionControlHandler::handle(std::string& cmd) {
+    auto tokens = tokenize(cmd);
+    if (!tokens.empty() &&
+        (tokens[0] == "start_game" || tokens[0] == "next_turn" || tokens[0] == "end_game")) {
+        if (tokens.size() != 1) {
+            throw std::invalid_argument("Syntax error. Expected: start_game | next_turn | end_game");
+        }
+        return std::make_unique<SessionControlCommand>(tokens[0]);
+    }
+    return Handler::handle(cmd);
+}
+
+
+
 std::unique_ptr<ICommand> HelpHandler::handle(std::string& cmd) {
     auto tokens = tokenize(cmd);
     if (!tokens.empty() && tokens[0] == "help") {

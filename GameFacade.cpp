@@ -108,3 +108,8 @@ std::string GameFacade::produceUnit(const std::string& unitType, int buildingID)
 std::string GameFacade::getStats(const std::string& category) const {
     return mediator_.getStats(category);
 }
+
+
+std::shared_ptr<LoggingProxy> GameFacade::getLogger() const {
+    return logger_;
+}
